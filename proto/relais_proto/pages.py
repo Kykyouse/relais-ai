@@ -2388,13 +2388,14 @@ def vitrine(produit: str, accueil_demo: str, contact: str = CONTACT_VITRINE,
         "entendent</a>"
         "</div></div></div>")
 
-    # PAS DE LIENS « Mentions légales / CGV / Confidentialité » comme dans la maquette :
-    # ils seraient morts. Ils demandent une raison sociale, un SIRET et un hébergeur —
-    # des informations que le dépôt n'a pas et qu'on n'invente pas. À poser avant
-    # d'ouvrir la page au public (la mention légale est une obligation, pas un détail).
+    # Mentions légales et confidentialité : des liens VIVANTS depuis le 08/12, quand
+    # la micro-entreprise a existé. Jusque-là le pied n'en avait pas plutôt que d'en
+    # avoir de morts. Pas de CGV : il n'y a pas encore de contrat à faire signer.
     pied = (
         '<div class="l-foot">'
         f"<span>© 2026 {nom}</span>"
+        '<span><a href="/mentions-legales">Mentions légales</a></span>'
+        '<span><a href="/mentions-legales#confidentialite">Confidentialité</a></span>'
         f'<span><a href="{mailto}">{escape(contact)}</a></span>'
         '<span class="fin">Conçu et hébergé en France</span>'
         "</div>")
@@ -2536,7 +2537,8 @@ def _carte_formulaire(produit: str, entreprise: str, titre: str, corps: str) -> 
         f"<style>{_STYLE_FORMULAIRE}</style></head><body>"
         '<div class="sas"><div class="sas-carte large">'
         + corps
-        + f'<p class="pied-nelyo">Demande transmise par {escape(produit)}</p>'
+        + f'<p class="pied-nelyo">Demande transmise par {escape(produit)} · '
+          '<a href="/mentions-legales#confidentialite">vos données</a></p>'
         "</div></div></body></html>")
 
 
@@ -2724,3 +2726,103 @@ def compte(produit: str, prenom: str, entreprise: str, telephone: str,
     return _page_nelyo(produit, "compte", corps, entreprise=entreprise, prenom=prenom,
                        commune=commune, a_valider=a_valider, vue_admin=vue_admin,
                        titre="Mon compte")
+
+
+# ══════════════════════════════════════════ MENTIONS LÉGALES ET CONFIDENTIALITÉ (08/12)
+#
+# L'obligation que la vitrine attendait depuis le 29/10 : un site qui présente une offre
+# commerciale doit dire QUI l'édite (LCEN, art. 6-III) et ce qu'il fait des données
+# qu'il collecte (RGPD, art. 13). Jusqu'ici le pied de page n'avait pas de liens plutôt
+# que des liens morts, et la micro-entreprise n'existait pas. Elle existe depuis le
+# 16/11 : tout ce qui est écrit ici vient de `config/produit.json`, qui le tient de
+# l'extrait RNE — rien n'est tapé dans cette page.
+#
+# LA CONFIDENTIALITÉ NE PROMET QUE CE QUE LE PRODUIT FAIT. Pas de durée de conservation
+# chiffrée : le code n'en applique aucune, et l'écrire serait affirmer un effacement
+# qui n'a pas lieu. Ce que le produit fait réellement — données dans l'UE, suppression
+# et export sur demande — est ce que la vitrine promet déjà, et ce qui est écrit ici.
+_STYLE_LEGAL = _STYLE_PORTAIL + """
+.sas-carte.large{max-width:720px}
+.sas h2{font-size:16px;margin:26px 0 8px}
+.sas h2:first-of-type{margin-top:18px}
+.sas p,.sas li{font-size:13.5px;line-height:1.6;color:var(--muted);margin:0 0 8px}
+.sas dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0 0 10px;
+  font-size:13.5px}
+.sas dt{color:var(--faint)}
+.sas dd{margin:0;color:var(--ink)}
+.sas ul{padding-left:20px;margin:0 0 8px}
+@media (max-width:520px){.sas dl{grid-template-columns:1fr;gap:2px}
+  .sas dt{margin-top:8px}}
+"""
+
+
+def mentions_legales(produit: str, editeur: dict | None, contact: str) -> str:
+    """Les mentions légales et la politique de confidentialité, sur une seule page.
+
+    SANS ÉDITEUR CONFIGURÉ, la page le DIT plutôt que d'afficher des champs vides : un
+    dépôt de test n'a pas d'identité légale, et une mention légale à trous passerait
+    pour une vraie. En production, `produit.charger` refuse un éditeur incomplet.
+    """
+    nom = escape(produit)
+    mail = escape(contact)
+    if editeur:
+        e = {k: escape(str(v)) for k, v in editeur.items()}
+        identite = (
+            "<dl>"
+            f"<dt>Éditeur</dt><dd>{e['nom']} — {e['forme']}</dd>"
+            f"<dt>SIREN</dt><dd>{e['siren']}</dd>"
+            f"<dt>SIRET</dt><dd>{e['siret']}</dd>"
+            + (f"<dt>Code APE</dt><dd>{e['ape']}</dd>" if e.get("ape") else "")
+            + (f"<dt>Immatriculation</dt><dd>{e['registre']}</dd>"
+               if e.get("registre") else "")
+            + f"<dt>Siège</dt><dd>{e['adresse']}</dd>"
+            f"<dt>Contact</dt><dd><a href=\"mailto:{mail}\">{mail}</a></dd>"
+            f"<dt>Directeur de la publication</dt><dd>{e['directeur_publication']}</dd>"
+            "</dl>"
+            "<h2>Hébergement</h2>"
+            f"<p>Application et pages : {e['hebergeur']}.</p>"
+            + (f"<p>Données : {e['donnees']}.</p>" if e.get("donnees") else ""))
+    else:
+        identite = ('<p class="refus">Identité de l&#x27;éditeur non renseignée dans '
+                    "cette instance.</p>")
+
+    return (
+        "<!DOCTYPE html>\n"
+        '<html lang="fr"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        f"<title>Mentions légales · {nom}</title>"
+        f"<style>{_STYLE_LEGAL}</style></head><body>"
+        '<div class="sas"><div class="sas-carte large">'
+        '<div class="sas-logo"><span class="logo-mark">'
+        '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" '
+        'stroke-linecap="round"><path d="M5 4v6a7 7 0 0 0 14 0V4"/>'
+        '<path d="M12 17v3"/></svg></span>'
+        f"<b>{nom}</b></div>"
+        "<h1>Mentions légales</h1>"
+        + identite
+        + '<h2 id="confidentialite">Confidentialité et données personnelles</h2>'
+        f"<p>{nom} répond aux appels manqués d&#x27;artisans et aux demandes reçues "
+        "par leur formulaire. Pour cela, il traite :</p>"
+        "<ul>"
+        "<li><b>pour les clients des artisans</b> : le numéro de téléphone, le nom "
+        "s&#x27;il est donné, la commune, la description du besoin et la transcription "
+        "de l&#x27;échange avec l&#x27;assistant. Ces données servent uniquement à "
+        "transmettre la demande à l&#x27;artisan concerné et à confirmer le rendez-vous "
+        "par SMS ;</li>"
+        "<li><b>pour les artisans</b> : les coordonnées professionnelles, le mobile de "
+        "connexion, les réglages de l&#x27;assistant et l&#x27;agenda.</li>"
+        "</ul>"
+        "<p>La base légale est l&#x27;exécution de la demande que vous formulez "
+        "(article 6-1-b du RGPD). L&#x27;assistant s&#x27;annonce comme une "
+        "intelligence artificielle dès le début de chaque appel.</p>"
+        "<p>Les données sont hébergées dans l&#x27;Union européenne. Elles ne sont ni "
+        "vendues ni transmises à des tiers autres que les prestataires techniques "
+        "nécessaires au service (hébergement, envoi de SMS, téléphonie, modèle de "
+        "langage), et ne servent à aucune prospection.</p>"
+        "<p>Vous pouvez demander l&#x27;accès, la rectification, la portabilité ou la "
+        f"suppression de vos données en écrivant à <a href=\"mailto:{mail}\">{mail}"
+        "</a>. Vous pouvez aussi saisir la CNIL.</p>"
+        "<p>Ce site ne dépose aucun cookie de suivi : seuls des cookies techniques "
+        "de session sont utilisés, pour l&#x27;espace artisan.</p>"
+        f'<p class="pied-nelyo"><a href="/">Retour à l&#x27;accueil</a></p>'
+        "</div></div></body></html>")

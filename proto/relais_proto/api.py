@@ -941,6 +941,19 @@ def creer_app(depot, registre: Registre, fabrique_llm, horloge=None,
         return HTMLResponse(
             pages.formulaire_merci(NOM, entreprise, prenom, sms_envoye=sms))
 
+    # L'adresse de contact vient de la config produit ; le défaut de `pages` ne sert
+    # qu'aux rendus hors API. Une seule source : la vitrine, le portail, le formulaire
+    # et les mentions légales pointent TOUS dessus.
+    CONTACT = registre.produit.get("contact") or pages.CONTACT_VITRINE
+
+    @app.get("/mentions-legales", response_class=HTMLResponse)
+    def page_mentions_legales() -> HTMLResponse:
+        """Publique, et HORS DU PORTAIL d'aperçu, délibérément : une obligation légale
+        ne se cache pas derrière un mot de passe, et quelqu'un qui reçoit un SMS de
+        Nelyo doit pouvoir lire qui l'envoie sans avoir été invité."""
+        return HTMLResponse(pages.mentions_legales(
+            NOM, registre.produit.get("editeur"), CONTACT))
+
     # ---- le site vitrine, et le rideau qui le garde tant qu'il n'est pas lancé ----
     def _page_vitrine_rendue() -> str:
         """LA PHRASE D'ACCUEIL AFFICHÉE EST CELLE QUE LE MOTEUR PRONONCE : la page
@@ -955,7 +968,7 @@ def creer_app(depot, registre: Registre, fabrique_llm, horloge=None,
         """
         demo = {"entreprise": {"nom": "Dupont Chauffage", "prenom_patron": "Julien"},
                 "accueil": {"formule": None}}
-        return pages.vitrine(NOM, formule_accueil(demo),
+        return pages.vitrine(NOM, formule_accueil(demo), contact=CONTACT,
                              prive=bool(vitrine_motdepasse))
 
     def _ouvrir_apercu(vers: str = "/") -> RedirectResponse:
@@ -986,7 +999,8 @@ def creer_app(depot, registre: Registre, fabrique_llm, horloge=None,
             return _ouvrir_apercu()
         if apercu.ouvert(jeton_apercu, vitrine_motdepasse):
             return HTMLResponse(_page_vitrine_rendue())
-        return HTMLResponse(pages.portail_apercu(NOM), status_code=401)
+        return HTMLResponse(pages.portail_apercu(NOM, contact=CONTACT),
+                            status_code=401)
 
     @app.post("/", response_class=HTMLResponse)
     def page_vitrine_portail(motdepasse: str = Form("")):
@@ -999,7 +1013,8 @@ def creer_app(depot, registre: Registre, fabrique_llm, horloge=None,
         # Le refus ne dit pas SI le mot de passe existe, ni s'il a failli : il n'y a
         # qu'un secret, et toute nuance renseignerait celui qui essaie.
         return HTMLResponse(
-            pages.portail_apercu(NOM, erreur="Mot de passe incorrect."),
+            pages.portail_apercu(NOM, contact=CONTACT,
+                                 erreur="Mot de passe incorrect."),
             status_code=401)
 
     @app.get("/robots.txt", response_class=PlainTextResponse)

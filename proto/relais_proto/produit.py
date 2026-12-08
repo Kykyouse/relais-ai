@@ -83,7 +83,21 @@ def charger(dossier_config: pathlib.Path) -> dict:
     if not nom:
         raise ConfigProduitInvalide(f"{chemin} : « nom » est vide.")
     expediteur = valider_expediteur((brut.get("expediteur_sms") or "").strip())
-    return {"nom": nom, "expediteur_sms": expediteur}
+    # L'ÉDITEUR (08/12) : l'identité légale derrière les mentions légales. Facultatif à
+    # la lecture — un dépôt de test n'a pas à porter un SIRET — mais s'il est là, il
+    # est COMPLET : une mention légale à trous est une mention légale fausse, et c'est
+    # une obligation (LCEN art. 6-III), pas un détail de pied de page.
+    editeur = brut.get("editeur") or None
+    if editeur is not None:
+        manquants = [c for c in ("forme", "nom", "siren", "siret", "adresse",
+                                 "directeur_publication", "hebergeur")
+                     if not (editeur.get(c) or "").strip()]
+        if manquants:
+            raise ConfigProduitInvalide(
+                f"{chemin} : « editeur » incomplet, il manque {manquants}.")
+    contact = (brut.get("contact") or "").strip() or None
+    return {"nom": nom, "expediteur_sms": expediteur, "editeur": editeur,
+            "contact": contact}
 
 
 def appliquer(cfg_artisan: dict, produit: dict) -> dict:

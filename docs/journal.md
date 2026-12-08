@@ -5,7 +5,7 @@
 
 ---
 
-# ÉTAT AU 29/10/2026 — à lire en premier
+# ÉTAT AU 08/12/2026 — à lire en premier
 
 > **Ce bloc se REMPLACE, il ne s'empile pas.** Les entrées datées plus bas sont le journal
 > chronologique (le pourquoi des décisions) ; ce bloc-ci est le où-on-en-est.
@@ -114,6 +114,7 @@ pause** (DNS qui ne résout plus, pooler qui répond `tenant/user not found`). B
 | **Agenda : mini-calendrier mensuel** | ✅ **29/10** | T22 ; feuilleter les mois ne déplace pas la semaine |
 | **Canal FORMULAIRE : « Demandes » multi-canal** | ✅ **29/10** | T23 + migration 016 ; capte un prospect SANS numéro FR |
 | **Qualification par SMS d'une demande écrite** | ❌ | suspendue à la RÉCEPTION de SMS (questions OVH) |
+| **Mentions légales + confidentialité** (`/mentions-legales`) | ✅ **08/12** | T19 ; identité lue dans `config/produit.json` (extrait RNE du 20/11), hors portail |
 | **Facturation (code)** | ❌ | rien de commencé |
 | Éval LLM réelle, 19 personas × 3 | ✅ 57/57 le 09/09 | à rejouer après R94 |
 
@@ -319,7 +320,8 @@ Eux ont le transfert d'urgences en direct (à évaluer pour la V2) et un blog SE
 9. **Le pool de connexions**, toujours promis depuis le premier jour et toujours absent.
    R102 rend la connexion unique survivable, pas concurrente : deux requêtes simultanées
    se partagent encore la même session Postgres. À faire avant le premier trafic réel.
-10. ~~Le site vitrine~~ — **fait le 29/10** (voir l'entrée datée). Restent deux choses
+10. ~~Le site vitrine~~ — **fait le 29/10**. ~~Mentions légales~~ — **faites le
+   08/12**, la micro-entreprise existant depuis le 16/11. Restaient deux choses
    que le code ne pouvait pas trancher, et qui conditionnent sa MISE EN AVANT :
    les **mentions légales** (raison sociale, SIRET, hébergeur — obligatoires pour un
    site qui présente une offre commerciale, d'où un pied de page sans liens morts
@@ -347,6 +349,56 @@ Le mode d'emploi des sondes et le détail de la récolte du 25/08 sont dans les 
 datées ; l'en-tête de `vapi.py` porte le format de fil SSE. **Les lire avant de toucher au
 chantier voix.**
 
+
+---
+
+## 08/12 — La micro-entreprise existe : les mentions légales, et ce qui s'achète sans argent
+
+Cinq semaines sans session. Geoffrey revient avec l'extrait RNE : entreprise individuelle
+immatriculée le 16/11/2026, SIREN 132 936 402, siège à Juvisy-sur-Orge. C'est ce qui
+bloquait les mentions légales depuis le 29/10 — « des informations que le dépôt n'a pas et
+qu'on n'invente pas ».
+
+D'abord, la production : saine après cinq semaines (`ok`, base joignable, schéma à jour,
+cron à l'heure). R102 a tenu — c'est la première période d'inactivité longue depuis la
+panne du 29/10, et la connexion s'est rouverte seule. Un détail réparé au passage : le
+« déploie » du 29/10 avait fusionné sans pousser (le push avait expiré), `main` était en
+retard d'un commit. Poussé.
+
+**`/mentions-legales`** : éditeur, SIREN/SIRET, siège, directeur de publication,
+hébergeur (Render, serveurs à Francfort ; données Supabase, Francfort), et une section
+confidentialité. Trois décisions :
+
+- **l'identité vit dans `config/produit.json`**, sous `editeur`, et `produit.charger`
+  refuse un éditeur incomplet. Rien n'est tapé dans la page — une mention légale à trous
+  passerait pour une vraie ;
+- **la page est HORS du portail d'aperçu**. Une obligation ne se cache pas derrière un mot
+  de passe, et quelqu'un qui reçoit un SMS de Nelyo doit pouvoir lire qui l'envoie sans
+  avoir été invité. T19 le vérifie avec un rideau tiré ;
+- **la confidentialité ne promet que ce que le produit fait**. Pas de durée de
+  conservation chiffrée : le code n'en applique aucune, et l'écrire affirmerait un
+  effacement qui n'a pas lieu. Données dans l'UE, suppression et export sur demande —
+  c'est ce que la vitrine promet déjà. Pas de numéro de TVA : franchise en base. Pas de
+  CGV : il n'y a pas encore de contrat à faire signer.
+
+Le contact (`contact@nelyo.fr`) passe aussi dans la config produit, et TOUS les boutons
+pointent dessus — vitrine, portail, formulaire, mentions légales. Il n'existe toujours
+pas : le domaine n'est pas acheté, et Geoffrey n'a pas de fonds pour l'instant.
+
+### Ce qui s'avance sans débourser, et ce qui attend
+
+Geoffrey : « j'ai pas accès à quelconque fonds actuellement ». L'inventaire honnête :
+
+| Gratuit, à faire maintenant | Coût réel |
+|---|---|
+| Compte Twilio + dossier réglementaire français (pièce d'identité, justificatif, RNE) — la validation prend des jours, le numéro s'achète après | 0 € jusqu'à l'achat du numéro (~1,35 $/mois) |
+| Demande de Sender ID « nelyo » chez OVH (Kbis/RNE) — ~72 h de validation | 0 € (les crédits SMS existent déjà) |
+| Les trois questions OVH sur la réception de SMS | 0 € |
+| Une boîte de contact temporaire (une adresse existante) à la place de `contact@nelyo.fr` | 0 € |
+| Côté code : le pool de connexions, la page de login honnête, T26 pour le rappel de déclaration | 0 € |
+
+Ce qui attend l'argent : le domaine (~10 €/an), le numéro Twilio (~1,35 $/mois puis
+~0,15 $/min tout compris), l'éval LLM ×3 (quelques euros de clé API), la marque INPI.
 
 ---
 

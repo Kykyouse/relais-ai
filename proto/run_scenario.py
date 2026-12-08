@@ -5412,6 +5412,32 @@ def check_site_vitrine() -> bool:
             print("   la FAQ annonce les canaux site/email au présent")
             return False
 
+    # 4 bis. LES MENTIONS LÉGALES EXISTENT, et sont lisibles SANS le mot de passe
+    # d'aperçu (08/12). Une obligation légale ne se cache pas derrière un rideau : la
+    # personne qui reçoit un SMS de Nelyo doit pouvoir lire qui l'envoie sans avoir
+    # été invitée. Le contenu vient de `config/produit.json` (extrait RNE) — on
+    # vérifie qu'il y est, pas qu'il est juste : ça, seul Geoffrey le sait.
+    with TestClient(app) as inconnu:
+        legal = inconnu.get("/mentions-legales")
+        if legal.status_code != 200:
+            print(f"   /mentions-legales rend {legal.status_code}")
+            return False
+        for attendu in ("SIREN", "Hébergement", 'id="confidentialite"', "CNIL"):
+            if attendu not in legal.text:
+                print(f"   les mentions légales ne portent pas {attendu!r}")
+                return False
+        if 'href="/mentions-legales"' not in page:
+            print("   la vitrine ne lie pas ses mentions légales")
+            return False
+    app_fermee = creer_app(DepotMemoire(), registre, MockLLM, lambda: LUNDI_9H,
+                           base_url="https://nelyo.test", cookie_secure=False,
+                           vitrine_motdepasse="rideau")
+    with TestClient(app_fermee) as passant:
+        if passant.get("/mentions-legales").status_code != 200:
+            print("   le portail d'aperçu cache les mentions légales : une obligation "
+                  "derrière un mot de passe")
+            return False
+
     # 5. la page retombe sur une colonne — même angle mort que R100, à défaut d'un rendu
     if "@media (max-width:940px)" not in _STYLE_VITRINE:
         print("   la feuille de la vitrine n'a pas de bloc responsive")

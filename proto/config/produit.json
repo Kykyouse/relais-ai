@@ -2,5 +2,20 @@
   "_lecture": "Config PRODUIT (nous), par opposition aux config/*.json qui sont la config ARTISAN (eux). Un artisan ne peut rien regler ici — c'est le sens de la decision du 25/08 : un expediteur SMS unique, declare sous NOTRE societe. « Relais » reste le nom de CODE interne du projet (repo, modules, tables) ; seul le nom VISIBLE vit ici.",
   "nom": "Nelyo",
   "_expediteur_sms": "Le Sender ID alphanumerique declare chez l'operateur. Contraintes Charte AF2M 2026, verifiees par produit.valider_expediteur() : 11 caracteres max, alphanumeriques latins uniquement, declare EN MINUSCULES, termes generiques interdits, correspondance avec le nom commercial. « nelyo » : 5 caracteres, distinctif, prononcable a l'oral par le futur agent vocal.",
-  "expediteur_sms": "nelyo"
+  "expediteur_sms": "nelyo",
+  "_contact": "L'adresse que portent TOUS les boutons de la vitrine et le pied des pages publiques. Elle doit EXISTER et etre relevee : un bouton qui tombe dans le vide coute plus cher que pas de bouton. nelyo.fr n'est pas achete au 08/12 — a remplacer par une boite reelle tant que le domaine n'existe pas.",
+  "contact": "contact@nelyo.fr",
+  "_editeur": "L'identite legale de l'editeur du service, pour les mentions legales (obligation LCEN art. 6-III pour tout site qui presente une offre). Relevee sur l'extrait RNE du 20/11/2026. Entreprise individuelle (micro-entreprise, activite liberale non reglementee) : pas de capital, pas de RCS — le registre est le RNE. Pas de numero de TVA intracommunautaire tant que l'entreprise est en franchise en base.",
+  "editeur": {
+    "forme": "Entreprise individuelle",
+    "nom": "Geoffrey Leton",
+    "siren": "132 936 402",
+    "siret": "132 936 402 00016",
+    "ape": "6201Z — Programmation informatique",
+    "registre": "Registre national des entreprises (RNE), immatriculation du 16/11/2026",
+    "adresse": "6 allée Jean-Olivier-Nicolas, 91260 Juvisy-sur-Orge, France",
+    "directeur_publication": "Geoffrey Leton",
+    "hebergeur": "Render Inc., 525 Brannan St Ste 300, San Francisco, CA 94107, États-Unis — serveurs situés à Francfort (Allemagne)",
+    "donnees": "Supabase Inc. — base de données hébergée dans l'Union européenne (Francfort)"
+  }
 }
