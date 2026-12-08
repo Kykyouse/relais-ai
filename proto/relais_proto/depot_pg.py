@@ -118,53 +118,69 @@ class DepotPostgres:
     a pu être validée côté serveur sans que l'acquittement nous parvienne, et la rejouer
     insérerait deux fois. L'écriture échoue donc une fois et la suivante aboutit.
 
-    Reste vrai, et reste une dette : c'est UNE connexion, partagée par toutes les
-    requêtes de l'API. Le pool annoncé ici depuis le premier jour n'est toujours pas là.
+    Le 08/12, LE POOL EST ARRIVÉ (`psycopg_pool`). La connexion unique partagée par
+    toutes les requêtes de l'API n'est plus : chaque opération emprunte la sienne, le
+    pool écarte au prêt celles qui sont mortes, et le fuseau est posé sur chacune par
+    `configure`. La règle ci-dessus survit telle quelle — on rejoue les lectures
+    coupées en vol, jamais les écritures.
     """
 
     def __init__(self, dsn: str, **options):
-        """`options` passe à psycopg.connect : `prepare_threshold=None` est nécessaire
-        derrière un pooler en mode transaction, qui ne survit pas aux prepared
-        statements que psycopg active de lui-même après quelques exécutions.
-
-        Le DSN et les options sont RETENUS : sans eux, rouvrir serait impossible.
+        """`options` passe à chaque connexion du pool : `prepare_threshold=None` est
+        nécessaire derrière un pooler en mode transaction, qui ne survit pas aux
+        prepared statements que psycopg active de lui-même après quelques exécutions.
         """
         import psycopg  # import tardif : dépendance optionnelle
         self._psycopg = psycopg
         self._dsn = dsn
         self._options = options
-        self.cx = self._connecter()
+        self._pool = self._ouvrir_pool()
 
-    def _connecter(self):
-        cx = self._psycopg.connect(self._dsn, autocommit=True, **self._options)
+    # LE POOL (08/12). Promis par la docstring de cette classe depuis le premier jour
+    # (« un pool viendra avec l'API »), rendu survivable par R102, et enfin là. Ce qu'il
+    # change par rapport à la connexion unique :
+    #
+    #   * l'API sert ses requêtes dans un pool de threads — deux écrans ouverts en même
+    #     temps se partageaient UNE session Postgres, donc un curseur. Chaque opération
+    #     emprunte désormais sa connexion et la rend ;
+    #   * une connexion morte pendant la nuit est écartée AU PRÊT (`check`), pas
+    #     découverte par la requête qui tombe dessus ;
+    #   * `set time zone 'UTC'` est posé par `configure`, sur CHAQUE connexion neuve —
+    #     le piège de R102, structurellement impossible à oublier ici.
+    #
+    # PETIT, EXPRÈS : min 1, max 4. Supabase gratuit plafonne à ~60 connexions pour
+    # TOUT le projet, et l'API, le cron et les scripts en prennent chacun. Un pool de
+    # vingt aurait l'air sérieux et ferait tomber le cron sur « too many clients ».
+    TAILLE_MIN = 1
+    TAILLE_MAX = 4
+
+    def _ouvrir_pool(self):
+        """Le seul endroit qui construit le pool — et la couture des tests (R102)."""
+        from psycopg_pool import ConnectionPool
+        return ConnectionPool(
+            self._dsn, min_size=self.TAILLE_MIN, max_size=self.TAILLE_MAX,
+            kwargs={"autocommit": True, **self._options},
+            configure=self._configurer, check=ConnectionPool.check_connection,
+            open=True, name="relais")
+
+    @staticmethod
+    def _configurer(cx) -> None:
         # Les colonnes sont en `timestamptz` (migration 007) : psycopg rend des instants
         # aware, exprimés dans le fuseau de la SESSION. On le fixe à UTC pour que le
-        # domaine reçoive exactement ce qu'il a écrit, quel que soit le réglage du serveur
-        # — sinon deux machines liraient la même ligne avec deux offsets, et les tests de
-        # contrat passeraient ici pour échouer ailleurs.
-        #
-        # À REJOUER À CHAQUE RÉOUVERTURE, et c'est tout l'intérêt de l'avoir mis ici : une
-        # nouvelle session Postgres repart du fuseau du serveur. Une reconnexion qui
-        # oublierait cette ligne rendrait des instants décalés — une panne silencieuse,
-        # bien pire que le 500 qu'on vient de corriger.
+        # domaine reçoive exactement ce qu'il a écrit, quel que soit le réglage du
+        # serveur — sinon deux machines liraient la même ligne avec deux offsets.
+        # Posé ICI, donc sur chaque connexion que le pool ouvre : une connexion qui
+        # l'oublierait rendrait des instants décalés, une panne silencieuse (règle n°7).
         cx.execute("set time zone 'UTC'")
-        return cx
 
-    def _vivante(self):
-        """La connexion, rouverte si elle est morte. Le seul accès à `self.cx`."""
-        if self.cx.closed:
-            self.cx = self._connecter()
-        return self.cx
-
-    def _condamner(self) -> None:
-        """Marque la connexion inutilisable pour que la requête SUIVANTE en rouvre une."""
-        try:
-            self.cx.close()
-        except Exception:
-            pass
+    def connexion(self):
+        """Une connexion empruntée au pool, pour les scripts qui parlent SQL eux-mêmes
+        (`semer_demo._effacer`, l'hôte affiché par `creer_admin`). À utiliser en
+        `with` : elle retourne au pool à la sortie."""
+        return self._pool.connection()
 
     def fermer(self) -> None:
-        self._condamner()
+        self._pool.close()
 
     # ---- outils ----
     @staticmethod
@@ -186,20 +202,19 @@ class DepotPostgres:
         return str(valeur)
 
     def _lire(self, sql: str, params: tuple = ()) -> list[tuple]:
-        """Une lecture, REJOUÉE une fois si la connexion est tombée (R102).
+        """Une lecture, REJOUÉE une fois si la connexion tombe EN VOL (R102).
 
-        Deux moments distincts, et il faut les deux : la connexion déjà marquée fermée
-        (`_vivante` la rouvre avant d'envoyer) et la connexion qui tombe PENDANT l'envoi
-        (psycopg la marque alors fermée, et c'est ce `except` qui rattrape). Ne traiter
-        que le premier laisserait toujours une requête sur deux coupures échouer.
+        Le pool écarte déjà au prêt une connexion marquée fermée (`check`). Reste la
+        chute PENDANT l'envoi : psycopg marque alors la connexion fermée, le pool la
+        jette au retour, et on rejoue sur une autre. Une lecture est sans effet, la
+        rejouer ne coûte rien.
         """
         try:
-            with self._vivante().cursor() as cur:
+            with self._pool.connection() as cx, cx.cursor() as cur:
                 cur.execute(sql, params)
                 return cur.fetchall()
         except self._psycopg.OperationalError:
-            self._condamner()
-            with self._vivante().cursor() as cur:
+            with self._pool.connection() as cx, cx.cursor() as cur:
                 cur.execute(sql, params)
                 return cur.fetchall()
 
@@ -213,21 +228,16 @@ class DepotPostgres:
         return self._lire(sql, params)
 
     def _executer(self, sql: str, params: tuple) -> int:
-        """Une écriture. Rouverte si besoin AVANT l'envoi, JAMAIS rejouée après.
+        """Une écriture. JAMAIS rejouée.
 
         En autocommit, une écriture coupée en vol a pu être validée côté serveur sans
-        que l'acquittement nous parvienne : la rejouer insérerait deux fois. On condamne
-        donc la connexion — pour que l'appel suivant en ouvre une neuve — et on laisse
-        l'erreur remonter. Une écriture perdue et signalée vaut mieux qu'une écriture
-        passée deux fois en silence.
+        que l'acquittement nous parvienne : la rejouer insérerait deux fois. Le pool
+        jette la connexion cassée au retour ; l'erreur remonte. Une écriture perdue et
+        signalée vaut mieux qu'une écriture passée deux fois en silence.
         """
-        try:
-            with self._vivante().cursor() as cur:
-                cur.execute(sql, params)
-                return cur.rowcount
-        except self._psycopg.OperationalError:
-            self._condamner()
-            raise
+        with self._pool.connection() as cx, cx.cursor() as cur:
+            cur.execute(sql, params)
+            return cur.rowcount
 
     # ---- registre des artisans ----
     # L'ORDRE DOIT SUIVRE `LigneArtisan`, qui est construit par position (`*l`). `config`

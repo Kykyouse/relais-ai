@@ -66,7 +66,8 @@ def run() -> int:
     depot = DepotPostgres(dsn, **opts)
     # L'HÔTE, avant toute écriture : se tromper de base est le mode de panne que R92 a
     # appris à nommer, et ce script écrit un compte qui peut tout faire.
-    print(f"base : {libelle} → {depot.cx.info.host}\n")
+    with depot.connexion() as cx:
+        print(f"base : {libelle} → {cx.info.host}\n")
 
     try:
         existants = {a.identifiant: a for a in depot.admins()}

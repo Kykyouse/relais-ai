@@ -216,7 +216,10 @@ Clé API : fichier `.env` à la racine (voir `.env.example`). JAMAIS commité, J
 ## Architecture (proto/)
 
 `rdv.py` cycle de vie du RDV (tampon→validé/refusé/expiré, horloge injectée) · `depot.py` port de
-persistance + implémentation mémoire · `depot_pg.py` adaptateur Postgres · `expiration.py` worker
+persistance + implémentation mémoire · `depot_pg.py` adaptateur Postgres (**pool** `psycopg_pool` min 1 / max 4 depuis le
+08/12 — petit exprès, Supabase gratuit plafonne à ~60 connexions pour tout le projet ;
+le fuseau UTC est posé par `configure` sur chaque connexion ; lectures coupées en vol
+rejouées, écritures jamais — R102 ; les scripts parlent SQL via `depot.connexion()`) · `expiration.py` worker
 (effets idempotents AVANT le changement d'état) · `messages.py` file sortante, templates fermés.
 `contrat_depot.py` : suite de contrat jouée contre les DEUX implémentations du port.
 `api.py` façade HTTP (deux portes d'auth : secret webhook pour la plateforme vocale,

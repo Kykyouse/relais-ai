@@ -194,7 +194,7 @@ def _effacer(depot) -> None:
     """Retire l'artisan de démo et TOUT ce qui lui appartient, dans l'ordre des clés
     étrangères. Les identifiants sont en dur : ce script ne doit pas pouvoir servir à
     supprimer autre chose, même en se trompant d'argument."""
-    with depot.cx.cursor() as cur:
+    with depot.connexion() as cx, cx.cursor() as cur:
         for sql in (
             "delete from message_sortant where artisan_id = %s",
             "delete from rdv where artisan_id = %s",
@@ -253,7 +253,8 @@ def run() -> int:
     depot = DepotPostgres(dsn, **opts)
     # L'HÔTE, pas seulement « directe » : ce script ÉCRIT, et se tromper de base est le
     # mode de panne que R92 a appris à nommer.
-    print(f"base : {libelle} → {depot.cx.info.host}")
+    with depot.connexion() as cx:
+        print(f"base : {libelle} → {cx.info.host}")
     print()
 
     try:

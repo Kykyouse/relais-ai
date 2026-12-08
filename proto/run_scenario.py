@@ -6818,16 +6818,20 @@ def check_connexion_qui_se_rouvre() -> bool:
        l'acquittement nous parvienne : la rejouer insérerait deux fois. La connexion est
        condamnée pour que la requête suivante en ouvre une neuve.
 
-    Joué sur un faux psycopg : le défaut est dans la GESTION de la connexion, pas dans
-    le SQL, et la suite doit rester sans base (R93).
+    Depuis le 08/12, LE POOL EST LÀ (`psycopg_pool`), et ce test est rejoué contre
+    lui : les quatre cas restent les quatre mêmes garanties, portées par d'autres
+    mécanismes — l'écartement au PRÊT d'une connexion morte (`check`), le fuseau posé
+    par `configure` sur chaque connexion neuve, la connexion cassée jetée au retour.
+    Le faux est un pool, injecté par la couture `_ouvrir_pool` ; le défaut est dans la
+    GESTION des connexions, pas dans le SQL, et la suite reste sans base (R93).
     """
-    import sys as _sys
-    import types as _types
+    import contextlib as _ctx
 
+    import psycopg as _psycopg
+    from relais_proto.depot_pg import DepotPostgres
+
+    OperationalError = _psycopg.OperationalError     # la VRAIE classe, attrapée par `_lire`
     etat = {"connexions": 0, "fuseaux": 0}
-
-    class OperationalError(Exception):
-        pass
 
     class FauxCurseur:
         def __init__(self, cx):
@@ -6859,30 +6863,45 @@ def check_connexion_qui_se_rouvre() -> bool:
                 raise OperationalError("the connection is closed")
             return FauxCurseur(self)
 
-        def execute(self, sql):                # le `set time zone` de l'ouverture
+        def execute(self, sql):                # le `set time zone` de `configure`
             etat["fuseaux"] += 1
-
-        def close(self):
-            self.closed = True
 
     ouvertes: list = []
 
-    def connect(dsn, autocommit=False, **options):
-        etat["connexions"] += 1
-        cx = FauxCx()
-        ouvertes.append(cx)
-        return cx
+    class FauxPool:
+        """Ce que `psycopg_pool.ConnectionPool` garantit, réduit à l'essentiel : une
+        connexion morte est écartée au prêt (`check`), `configure` est joué sur chaque
+        connexion neuve, et une connexion cassée pendant l'emprunt est jetée au retour."""
+        def __init__(self, configure):
+            self.configure = configure
+            self.courante = None
 
-    faux = _types.ModuleType("psycopg")
-    faux.connect = connect
-    faux.OperationalError = OperationalError
+        @_ctx.contextmanager
+        def connection(self):
+            if self.courante is None or self.courante.closed:
+                etat["connexions"] += 1
+                self.courante = FauxCx()
+                ouvertes.append(self.courante)
+                self.configure(self.courante)
+            cx = self.courante
+            try:
+                yield cx
+            finally:
+                if cx.closed:
+                    self.courante = None
 
-    vrai = _sys.modules.get("psycopg")
-    _sys.modules["psycopg"] = faux
+        def close(self):
+            pass
+
+    original = DepotPostgres._ouvrir_pool
+    DepotPostgres._ouvrir_pool = lambda self: FauxPool(self._configurer)
     try:
-        from relais_proto.depot_pg import DepotPostgres
         depot = DepotPostgres("postgresql://faux/base")
 
+        # 0. le fuseau est posé sur la PREMIÈRE connexion
+        if depot._plusieurs("select 1") != [("valeur",)]:
+            print("   la première lecture échoue")
+            return False
         if etat["connexions"] != 1 or etat["fuseaux"] != 1:
             print(f"   l'ouverture n'a pas posé le fuseau : {etat}")
             return False
@@ -6890,20 +6909,20 @@ def check_connexion_qui_se_rouvre() -> bool:
         # 1. la connexion est morte pendant la nuit, comme en production
         ouvertes[-1].closed = True
         if depot._plusieurs("select 1") != [("valeur",)]:
-            print("   une connexion déjà fermée n'est pas rouverte : c'est EXACTEMENT "
-                  "le 500 de production, et il survivrait au correctif")
+            print("   une connexion déjà fermée n'est pas écartée au prêt : c'est "
+                  "EXACTEMENT le 500 de production, et il survivrait au correctif")
             return False
         if etat["connexions"] != 2:
-            print("   la lecture a abouti sans qu'aucune connexion soit rouverte")
+            print("   la lecture a abouti sans qu'aucune connexion soit ouverte")
             return False
 
         # 2. …et la nouvelle session repart bien en UTC
         if etat["fuseaux"] != 2:
-            print("   `set time zone 'UTC'` n'est pas rejoué à la réouverture : les "
+            print("   `set time zone 'UTC'` n'est pas posé sur la connexion neuve : les "
                   "instants seraient rendus dans le fuseau du SERVEUR (règle n°7)")
             return False
 
-        # 3. la connexion tombe PENDANT une lecture : rejouée
+        # 3. la connexion tombe PENDANT une lecture : rejouée sur une autre
         ouvertes[-1].meurt_en_vol = True
         if depot._plusieurs("select 1") != [("valeur",)]:
             print("   une lecture coupée en vol n'est pas rejouée")
@@ -6924,7 +6943,7 @@ def check_connexion_qui_se_rouvre() -> bool:
                   "silencieux, pire que l'échec")
             return False
 
-        # …et la connexion est condamnée, donc la requête suivante repart sur une neuve
+        # …et la connexion cassée est jetée, donc la requête suivante en reçoit une neuve
         avant = etat["connexions"]
         depot._plusieurs("select 1")
         if etat["connexions"] != avant + 1:
@@ -6933,10 +6952,7 @@ def check_connexion_qui_se_rouvre() -> bool:
             return False
         return True
     finally:
-        if vrai is not None:
-            _sys.modules["psycopg"] = vrai
-        else:
-            _sys.modules.pop("psycopg", None)
+        DepotPostgres._ouvrir_pool = original
 
 
 def check_libelles_au_dessus() -> bool:

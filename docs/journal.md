@@ -317,7 +317,9 @@ Eux ont le transfert d'urgences en direct (à évaluer pour la V2) et un blog SE
 8. **`/sante` doit survivre à la panne qu'il surveille.** Il rendait un 500 nu, sans
    un mot sur la cause, exactement quand il fallait qu'il parle. Il doit TOUJOURS
    répondre, en disant que la base est injoignable plutôt qu'en mourant avec elle.
-9. **Le pool de connexions**, toujours promis depuis le premier jour et toujours absent.
+9. ~~Le pool de connexions~~ — **fait le 08/12** (`psycopg_pool`, min 1 / max 4,
+   fuseau posé par `configure`, R102 rejoué contre un faux pool). Reste à
+   l'éprouver contre un VRAI Postgres : la base de dév était en pause ce jour-là.
    R102 rend la connexion unique survivable, pas concurrente : deux requêtes simultanées
    se partagent encore la même session Postgres. À faire avant le premier trafic réel.
 10. ~~Le site vitrine~~ — **fait le 29/10**. ~~Mentions légales~~ — **faites le
@@ -384,6 +386,33 @@ confidentialité. Trois décisions :
 Le contact (`contact@nelyo.fr`) passe aussi dans la config produit, et TOUS les boutons
 pointent dessus — vitrine, portail, formulaire, mentions légales. Il n'existe toujours
 pas : le domaine n'est pas acheté, et Geoffrey n'a pas de fonds pour l'instant.
+
+### Le pool de connexions, enfin
+
+Promis par la docstring de `DepotPostgres` depuis le premier jour, rendu survivable par
+R102 le 29/10, là le 08/12 : `psycopg_pool.ConnectionPool`, **min 1 / max 4**. Petit
+exprès — Supabase gratuit plafonne à une soixantaine de connexions pour TOUT le projet,
+et l'API, le cron et les scripts en prennent chacun ; un pool de vingt aurait l'air
+sérieux et ferait tomber le cron sur « too many clients ».
+
+Ce qu'il change : l'API sert ses requêtes dans un pool de threads, et deux écrans ouverts
+en même temps se partageaient UNE session Postgres — donc un curseur. Chaque opération
+emprunte désormais la sienne. Une connexion morte pendant la nuit est écartée **au prêt**
+(`check`), pas découverte par la requête qui tombe dessus. Et `set time zone 'UTC'` est
+posé par `configure` sur chaque connexion neuve : le piège de R102 devient
+structurellement impossible à oublier.
+
+La règle de R102 survit telle quelle — on rejoue les lectures coupées en vol, jamais les
+écritures — et R102 est rejoué contre un **faux pool** injecté par la couture
+`_ouvrir_pool`, qui réduit `ConnectionPool` à ses trois garanties. Les deux verrous
+mordent toujours (sans `configure`, sans rejeu).
+
+`depot.cx` n'existe plus ; les scripts qui parlaient SQL eux-mêmes (`semer_demo._effacer`,
+l'hôte affiché par `creer_admin`) passent par `depot.connexion()`, qui emprunte et rend.
+
+**Pas encore éprouvé contre un vrai Postgres** : la base de dév est en pause (plan
+gratuit, cinq semaines sans session). `run_depot_pg.py` dès qu'elle est restaurée —
+c'est lui qui a attrapé la clé étrangère le 29/10, et le pool mérite le même passage.
 
 ### Ce qui s'avance sans débourser, et ce qui attend
 
