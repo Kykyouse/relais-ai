@@ -318,8 +318,8 @@ Eux ont le transfert d'urgences en direct (à évaluer pour la V2) et un blog SE
    un mot sur la cause, exactement quand il fallait qu'il parle. Il doit TOUJOURS
    répondre, en disant que la base est injoignable plutôt qu'en mourant avec elle.
 9. ~~Le pool de connexions~~ — **fait le 08/12** (`psycopg_pool`, min 1 / max 4,
-   fuseau posé par `configure`, R102 rejoué contre un faux pool). Reste à
-   l'éprouver contre un VRAI Postgres : la base de dév était en pause ce jour-là.
+   fuseau posé par `configure`, R102 rejoué contre un faux pool, et contrat ✅ contre
+   la base de dév restaurée).
    R102 rend la connexion unique survivable, pas concurrente : deux requêtes simultanées
    se partagent encore la même session Postgres. À faire avant le premier trafic réel.
 10. ~~Le site vitrine~~ — **fait le 29/10**. ~~Mentions légales~~ — **faites le
@@ -410,9 +410,9 @@ mordent toujours (sans `configure`, sans rejeu).
 `depot.cx` n'existe plus ; les scripts qui parlaient SQL eux-mêmes (`semer_demo._effacer`,
 l'hôte affiché par `creer_admin`) passent par `depot.connexion()`, qui emprunte et rend.
 
-**Pas encore éprouvé contre un vrai Postgres** : la base de dév est en pause (plan
-gratuit, cinq semaines sans session). `run_depot_pg.py` dès qu'elle est restaurée —
-c'est lui qui a attrapé la clé étrangère le 29/10, et le pool mérite le même passage.
+**Éprouvé contre un vrai Postgres** une fois la base de dév restaurée : contrat du port
+✅, worker d'expiration ✅, via le pooler Supabase. C'est le passage qui avait attrapé la
+clé étrangère le 29/10 ; le pool l'a franchi du premier coup.
 
 ### Ce qui s'avance sans débourser, et ce qui attend
 
