@@ -5,6 +5,8 @@
     python semer_demo.py --ecrire --telephone "06 12 34 56 78"
     python semer_demo.py --env-file ../.env.prod --ecrire --telephone "06 …"
     python semer_demo.py --env-file ../.env.prod --effacer  # retire tout
+    python semer_demo.py --env-file ../.env.prod --ecrire --rafraichir
+                                # des RDV frais sur le compte EXISTANT, rien d'effacé
 
 POURQUOI CE SCRIPT EXISTE (21/09). La table `artisan` de la production est vide, et
 volontairement : `semer_artisans.py` sème `config/artisans.json`, dont les jetons sont
@@ -213,11 +215,45 @@ def _effacer(depot) -> None:
             print(f"   {cur.rowcount:>3} ligne(s) — {sql.split(' where')[0]}")
 
 
+def rafraichir(depot, produit_cfg: dict, maintenant: dt.datetime) -> list[dict]:
+    """Remet des RDV À VALIDER sur le compte de démo EXISTANT, sans toucher au compte.
+
+    Ajouté le 17/12 (T29). Une démo PÉRIT : le RDV urgent n'a que 2 h de validation, le
+    non urgent 24 h. Avant cette fonction, la rafraîchir voulait dire `--effacer` puis
+    `--ecrire` — donc supprimer la ligne `artisan` : mot de passe perdu, sessions
+    fermées, jeton régénéré, pour deux rendez-vous. Ici on ne rejoue que les appels
+    qui RÉSERVENT, contre la config que le compte a EN BASE (celle que l'agent
+    utiliserait vraiment), et la ligne `artisan` n'est jamais écrite.
+
+    Rend la liste des comptes rendus de `semer_un_appel` — VIDE s'il reste des RDV à
+    valider : en rejouer poserait deux RDV sur le même créneau, la double réservation
+    que R98 interdit au produit, fabriquée par son propre outil de démo.
+
+    Lève `DemoIncoherente` s'il n'y a pas de compte : on ne crée pas un compte en
+    douce, c'est le travail de `--ecrire --telephone`, qui dit sur quel mobile.
+    """
+    from relais_proto import produit
+
+    ligne = depot.artisan_par_id(ARTISAN_DEMO)
+    if ligne is None or not ligne.config:
+        raise DemoIncoherente(
+            f"pas de compte « {ARTISAN_DEMO} » avec une config en base : rien à "
+            "rafraîchir. Crée-le d'abord avec --ecrire --telephone.")
+    if depot.rdvs_en_attente(ARTISAN_DEMO):
+        return []
+    cfg = produit.appliquer(ligne.config, produit_cfg)
+    return [semer_un_appel(depot, cfg, maintenant, spec)
+            for spec in APPELS_DEMO if spec["categorie"] == "rdv_reserve"]
+
+
 def run() -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--ecrire", action="store_true", help="écrire réellement")
     ap.add_argument("--effacer", action="store_true", help="retirer la démo")
+    ap.add_argument("--rafraichir", action="store_true",
+                    help="remettre des RDV à valider sur le compte de démo existant, "
+                         "sans le recréer (mot de passe et sessions conservés)")
     ap.add_argument("--telephone", default="",
                     help="le MOBILE qui servira à se connecter (le tien)")
     ap.add_argument("--env-file", default="",
@@ -266,6 +302,31 @@ def run() -> int:
             print(f"suppression de « {ARTISAN_DEMO} » :")
             _effacer(depot)
             print("\nDémo retirée.")
+            return 0
+
+        if args.rafraichir:
+            if not args.ecrire:
+                print(f"Blanc : rejouerait les appels avec RDV de « {ARTISAN_DEMO} » "
+                      "s'il n'en reste aucun à valider. Relance avec --ecrire "
+                      "--rafraichir.")
+                return 0
+            from relais_proto import temps
+            try:
+                comptes = rafraichir(depot, produit.charger(RACINE / "config"),
+                                     temps.maintenant())
+            except DemoIncoherente as pourquoi:
+                print(f"ARRÊT : {pourquoi}")
+                return 2
+            if not comptes:
+                print("Il reste des RDV à valider sur ce compte : rien ajouté (en "
+                      "rejouer en poserait deux sur le même créneau).")
+                return 0
+            for c in comptes:
+                print(f"  il y a {c['il_y_a_min']:>4} min — {c['categorie']} "
+                      f"(score {c['score']}), RDV à valider "
+                      f"(encore {c['reste_min']} min)")
+            print("\nDémo rafraîchie. Le compte, son mot de passe et ses sessions "
+                  "n'ont pas bougé.")
             return 0
 
         if not args.telephone:

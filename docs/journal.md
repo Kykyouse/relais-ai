@@ -16,7 +16,7 @@ Le produit s'appelle **NELYO** et **il tourne en ligne** :
 <https://nelyo-api.onrender.com>, cron compris, sur une base de production séparée.
 Depuis le 21/09 **un artisan s'inscrit sans commit ni redéploiement** : sa config vit en
 base et s'édite dans `/admin`. La compréhension est au LLM sous contrat fermé, mesurée à
-**68/70** au banc d'extraction et **57/57** en éval réelle ×3 ; **124 tests** de
+**68/70** au banc d'extraction et **57/57** en éval réelle ×3 ; **125 tests** de
 non-régression. Il reste **un seul mur** : aucun numéro n'est joignable depuis la France.
 
 > ⚠️ **ÉTAT RÉEL DE LA PRODUCTION AU 29/10 : à vérifier avant de rien croire du
@@ -40,7 +40,7 @@ les évals LLM réelles (la clé API ne voyage pas) et `run_depot_pg` (Supabase)
 
 ```bash
 cd proto
-python run_scenario.py                              # 124 tests, ~3 s — sans clé NI BASE (R93)
+python run_scenario.py                              # 125 tests, ~3 s — sans clé NI BASE (R93)
 python run_extract_eval.py [--mock] [--only …]      # banc d'EXTRACTION : 68/70, p50 1131 ms
 python run_llm_eval.py [--mock] [--n 3]             # éval appelant-simulé (19 personas)
 python run_depot_pg.py [--migrer]                   # contrat du port contre Supabase
@@ -405,6 +405,12 @@ migration. `/sante` rend `1682293`, base joignable, schéma à jour ; `/connexio
 la carte Nelyo. Le bloc d'alerte du 29/10 en tête de ce fichier est donc PÉRIMÉ sur
 son point principal (le correctif est en ligne) — à retirer à la prochaine réécriture
 du bloc d'état.
+
+**La démo se rafraîchit (T29).** `semer_demo.py --ecrire --rafraichir` rejoue les
+appels qui réservent sur le compte de démo EXISTANT, contre sa config en base, sans
+écrire la ligne `artisan` — avant, rafraîchir voulait dire supprimer le compte (mot
+de passe et sessions perdus). N'ajoute rien tant qu'il reste des RDV à valider. Fait
+une première fois à la main sur la prod le 17/12 : deux RDV frais sur `demo-nelyo`.
 
 **Prochaine étape.** Regarder sur un vrai téléphone, en ligne.
 

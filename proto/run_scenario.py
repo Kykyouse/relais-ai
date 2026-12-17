@@ -7316,6 +7316,75 @@ def check_un_seul_habillage() -> bool:
     return True
 
 
+def check_demo_rafraichie() -> bool:
+    """T29 : `semer_demo.py --rafraichir` remet des RDV à valider SANS recréer le compte.
+
+    Le 17/12, Geoffrey veut montrer le produit sur son téléphone, en production. Le
+    compte de démo existe, mais ses RDV ont expiré depuis des semaines : l'écran
+    principal — celui avec les boutons — est vide. Le seul geste disponible était
+    `--effacer` puis `--ecrire`, qui SUPPRIME la ligne `artisan` : mot de passe perdu,
+    sessions fermées, jeton régénéré. « Tu peux pas juste créer des rendez-vous frais
+    sur le compte actuel ? » — si, et c'est devenu cette option.
+
+    Ce qui est vérifié :
+    1. la ligne `artisan` n'est PAS touchée (mot de passe, jeton, mobile) ;
+    2. deux RDV décidables apparaissent, joués par le vrai moteur ;
+    3. rejouer tant qu'il en reste à valider n'ajoute RIEN — sinon deux lancements dans
+       la journée posent deux RDV sur le même créneau, c'est-à-dire la double
+       réservation que R98 interdit au produit, fabriquée par son propre outil de démo ;
+    4. sans compte de démo, le refus est dit — on ne crée pas un compte en douce.
+    """
+    import json as _json
+    import pathlib as _pl
+    import semer_demo as _sd
+    from relais_proto import produit as _produit
+    from relais_proto.depot import DepotMemoire, LigneArtisan
+
+    if not hasattr(_sd, "rafraichir"):
+        print("   `semer_demo.rafraichir` n'existe pas : la seule façon de rafraîchir la "
+              "démo reste de supprimer le compte")
+        return False
+    config = _pl.Path(_sd.__file__).parent / "config"
+    prod = _produit.charger(config)
+    brute = _json.loads((config / _sd.CONFIG_DEMO).read_text(encoding="utf-8"))
+
+    vide = DepotMemoire()
+    try:
+        _sd.rafraichir(vide, prod, LUNDI_9H)
+        print("   rafraîchir une base SANS compte de démo n'a rien refusé")
+        return False
+    except _sd.DemoIncoherente:
+        pass
+
+    depot = DepotMemoire()
+    depot.enregistrer_artisan(LigneArtisan(
+        id=_sd.ARTISAN_DEMO, nom_affiche="Dupont Chauffage",
+        numero_relais=_sd.NUMERO_RELAIS_DEMO, telephone="+33612345678", config=brute,
+        token_sha256="empreinte-du-jeton", mot_de_passe="empreinte-du-mot-de-passe",
+        etat_abonnement="actif"))
+
+    comptes = _sd.rafraichir(depot, prod, LUNDI_9H)
+    apres = depot.artisan_par_id(_sd.ARTISAN_DEMO)
+    if (apres.mot_de_passe, apres.token_sha256, apres.telephone) != (
+            "empreinte-du-mot-de-passe", "empreinte-du-jeton", "+33612345678"):
+        print("   rafraîchir a modifié la ligne `artisan` (mot de passe, jeton ou mobile)")
+        return False
+    attente = depot.rdvs_en_attente(_sd.ARTISAN_DEMO)
+    if len(comptes) != 2 or len(attente) != 2:
+        print(f"   attendu 2 RDV à valider, obtenu {len(attente)} "
+              f"({len(comptes)} appels rejoués)")
+        return False
+    if any(r.est_echu(LUNDI_9H) for r in attente):
+        print("   un RDV rafraîchi est né expiré")
+        return False
+
+    encore = _sd.rafraichir(depot, prod, LUNDI_9H)
+    if encore or len(depot.rdvs_en_attente(_sd.ARTISAN_DEMO)) != 2:
+        print("   un second rafraîchissement a empilé des RDV sur les mêmes créneaux")
+        return False
+    return True
+
+
 def check_selecteurs_non_scopes() -> bool:
     """R100 : aucune règle de la feuille de l'espace artisan ne vise un élément nu
     que le gabarit emploie PLUSIEURS fois dans des rôles différents.
@@ -14997,6 +15066,14 @@ def run() -> int:
     if check_un_seul_habillage():
         print("   → pages du client et administration portent le socle du produit ; "
               "l'ancienne palette n'existe plus : ✅ PASS")
+    else:
+        print("   → ❌ FAIL")
+        echecs += 1
+
+    print(f"\n──── T29_demo_rafraichie ────")
+    if check_demo_rafraichie():
+        print("   → la démo se rafraîchit sans recréer le compte : mot de passe intact, "
+              "deux RDV décidables, jamais empilés : ✅ PASS")
     else:
         print("   → ❌ FAIL")
         echecs += 1

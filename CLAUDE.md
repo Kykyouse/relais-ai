@@ -20,7 +20,7 @@ Cible V1 : plombiers/chauffagistes FR. Solo dev : Geoffrey (binôme Claude) ; ma
 ```bash
 cd proto
 pip install -r requirements.txt     # anthropic, python-dotenv (inutiles en mock)
-python run_scenario.py              # suite de non-régression (mock, sans clé, ~3 s) — 124 tests
+python run_scenario.py              # suite de non-régression (mock, sans clé, ~3 s) — 125 tests
                                     # « sans BASE » est désormais VÉRIFIÉ, pas promis (R93) :
                                     # la suite importait `serveur.py` — le câblage de prod,
                                     # qui ouvre une connexion Postgres à l'import — et
@@ -114,7 +114,11 @@ python semer_demo.py [--ecrire] [--effacer] --telephone <mobile> [--env-file …
                                     # JOUE PAR LE VRAI MOTEUR (transcripts, scores et
                                     # categories reels). Pour montrer le produit.
                                     # ⚠️ Le RDV urgent expire au bout de 2 h par
-                                    # construction : resemer avant une demo.
+                                    # construction : avant une demo, RAFRAICHIR —
+                                    # `--ecrire --rafraichir` remet des RDV a valider
+                                    # sur le compte existant (T29). `--effacer` puis
+                                    # `--ecrire` SUPPRIME le compte : mot de passe et
+                                    # sessions perdus. N'ajoute rien s'il en reste.
 python configurer_assistant_vapi.py [--ecrire] [--url https://…] [--relever]
                                     # pousse config/assistant-vapi.json sur l'assistant
                                     # VOCAL (blanc par defaut : montre l'ECART champ par
