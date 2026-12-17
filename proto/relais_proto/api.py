@@ -28,7 +28,8 @@ from . import (apercu, connexion, grille, messages, pages, schema, session,
                sonde_dispo as _sonde_dispo,
                sonde_voix as _sonde, temps,
                vapi as _vapi)
-from .calendar_stub import JOURS_FR, MOIS_FR, CalendarStub, libelle_creneau
+from .calendar_stub import (JOURS_FR, MOIS_COURTS_FR, MOIS_FR, CalendarStub,
+                            libelle_creneau)
 from .confirmation import creer_jeton, empreinte, lien
 from . import admin as admin_mdp
 from . import motdepasse
@@ -2321,7 +2322,7 @@ def creer_app(depot, registre: Registre, fabrique_llm, horloge=None,
             jours.append({
                 "iso": d.isoformat(),
                 "nom": JOURS_FR[d.weekday()].capitalize(),
-                "date": (f"{d.day} {MOIS_FR[d.month - 1][:4]}"
+                "date": (f"{d.day} {MOIS_COURTS_FR[d.month - 1]}"
                          + (" · aujourd'hui" if d == ajd else "")),
                 "aujourdhui": d == ajd, "evenements": liste,
             })

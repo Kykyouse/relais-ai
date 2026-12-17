@@ -23,6 +23,10 @@ SOIR_DES = 16
 JOURS_FR = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
 MOIS_FR = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août",
            "septembre", "octobre", "novembre", "décembre"]
+# Les abréviations d'USAGE, pour les libellés étroits (en-têtes de l'agenda). Une table
+# et non `MOIS_FR[m][:4]` : la troncature écrivait « 14 déce », « 3 octo » (T26).
+MOIS_COURTS_FR = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août",
+                  "sept.", "oct.", "nov.", "déc."]
 
 
 def _heure_parlee(hhmm: str) -> str:

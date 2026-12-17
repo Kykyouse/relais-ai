@@ -637,6 +637,16 @@ _STYLE_NELYO = _SOCLE_NELYO + """
 .g4{grid-template-columns:repeat(4,1fr)}
 .g3{grid-template-columns:repeat(3,1fr)}
 .g2{grid-template-columns:repeat(2,1fr)}
+/* `.fin` pousse un élément en bout de ligne. Une CLASSE et non un style en ligne
+   (T26) : un style en ligne ne se défait pas dans une media query, et sur téléphone
+   « en bout de ligne » devient une phrase orpheline calée à droite. */
+.fin{margin-left:auto}
+.periode{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+/* Les champs héritent de la police de la page. Sans ça `input type=date` retombe
+   sur la police système du navigateur — en chasse fixe sous Chrome. */
+input,select,button,textarea{font-family:inherit}
+a.avatar{text-decoration:none}
+.sortie{display:none}
 /* ---------- accueil ---------- */
 .hello h1{font-size:24px;margin:0 0 2px;text-wrap:balance}
 .hello p{margin:0;color:var(--muted)}
@@ -802,6 +812,12 @@ details.horaire input{width:100%;min-height:38px;border:1px solid var(--line);
    au-dessus, selon la place restante. Un libellé ne se repère pas à la largeur. */
 .ajout label{display:block;font-size:12px;color:var(--muted);margin:0 0 3px}
 .ajout .large{grid-column:span 2}
+/* Les champs du formulaire d'ajout n'avaient AUCUNE règle (T26) — et son titre
+   n'est pas cité ici exprès : T15 cherche ce titre dans la page servie. Ils
+   s'affichaient avec l'habillage par défaut du navigateur, sur tous les écrans. */
+.ajout input,.ajout select{width:100%;min-height:40px;border:1px solid var(--line);
+  border-radius:8px;padding:0 10px;background:var(--surface);color:var(--ink);
+  font:400 13.5px "Instrument Sans",sans-serif}
 /* ---------- mini-calendrier du mois (maquette v5) ---------- */
 .agenda-wrap{display:grid;grid-template-columns:276px 1fr;gap:14px;align-items:start}
 .minical{background:var(--surface);border:1px solid var(--line);
@@ -852,12 +868,29 @@ details.horaire input{width:100%;min-height:38px;border:1px solid var(--line);
   /* en liste, la case n'a plus de hauteur imposée : les actions redeviennent du flux */
   .pistes .evt details{position:static;margin-top:7px}
   .pistes .evt details summary{background:none;padding:0}
-  .rien{display:block;margin:0;padding:10px 12px 14px;color:var(--muted);
-    font-size:12.5px}
+  .rien{display:block;margin:0;padding:0 12px;color:var(--faint);font-size:12.5px}
   /* Empilé, et le calendrier n'est plus collant : un bloc sticky de 300 px de haut
-     mangerait l'écran d'un téléphone pendant qu'on fait défiler la semaine. */
+     mangerait l'écran d'un téléphone pendant qu'on fait défiler la semaine.
+     LA SEMAINE PASSE DEVANT LE CALENDRIER (T26, `order`). Le calendrier en tête
+     occupait tout le premier écran : on ouvrait l'agenda sur un mois de chiffres,
+     et le RDV du jour était sous le pli. ◀ ▶ et « Aujourd'hui » restent en haut
+     pour changer de semaine ; le calendrier sert à SAUTER loin, donc après. */
   .agenda-wrap{grid-template-columns:1fr}
-  .minical{position:static;max-width:340px}
+  .minical{position:static;order:2}
+  /* UN JOUR VIDE TIENT SUR UNE LIGNE. Trois cartes « Rien de prévu » de 110 px
+     repoussaient le jeudi chargé hors de l'écran. */
+  .gjour{margin-bottom:8px}
+  .gh{min-height:0;display:flex;gap:8px;align-items:baseline;padding:10px 12px}
+  .gh span{display:inline}
+  .gjour:has(.rien){display:flex;align-items:center;justify-content:space-between}
+  .gjour:has(.rien) .gh{border-bottom:0}
+  .gjour:has(.rien) .pistes{display:none}
+  /* ◀ semaine ▶ sur UNE ligne ; « Aujourd'hui » et la légende sur la suivante */
+  .filters .chip{flex:1;justify-content:center;white-space:nowrap}
+  .legend{flex:1 1 0;min-width:0;gap:4px 12px;font-size:11.5px;
+    justify-content:flex-end}
+  .ajout{grid-template-columns:1fr 1fr}
+  .ajout .btn{width:100%}
 }
 .numline{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 .numline .n{font-family:"Bricolage Grotesque";font-size:22px;font-weight:700;
@@ -881,13 +914,54 @@ details.horaire input{width:100%;min-height:38px;border:1px solid var(--line);
   .support{padding:10px 16px}
   .g4,.g3{grid-template-columns:repeat(2,1fr)}
   .g2{grid-template-columns:1fr}
-  .valid-act{margin-left:0;width:100%}
+  .grid{gap:10px}
+  .fin{margin-left:0}
+  .card-h{padding:13px 16px}
+  .card-h .sub{flex:1 0 100%}
+  .card-b{padding:16px}
+  .hello h1{font-size:22px}
+  /* LE DOIGT, PAS LA SOURIS (T26). Un bouton de 33 px de haut se rate une fois sur
+     trois avec des gants ou un pouce mouillé — et « Valider » est LE geste du
+     produit. 16 px dans les champs : en dessous, iOS zoome la page à chaque
+     focus et ne dézoome pas. `!important` parce que plusieurs champs portent leur
+     police en style en ligne. */
+  .btn{padding:11px 16px;font-size:14px}
+  .fbtn{padding:9px 14px}
+  input,select,textarea{font-size:16px!important}
+  /* tuiles : 2 × 2 jusqu'au plus petit écran, et plus basses */
+  .stat .card-b{padding:12px 14px}
+  .stat .num{font-size:22px}
+  .stat .lbl{font-size:12px;line-height:1.3}
+  /* à valider : « Valider » prend la largeur, les deux autres se partagent la
+     ligne du dessous. Ouvert, « Modifier l'horaire » prend la sienne. */
+  .valid-item{padding:14px 16px;gap:10px 12px}
+  .valid-info{min-width:0;flex:1 1 60%}
+  .valid-act{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-left:0;
+    width:100%}
+  .valid-act form{display:block}
+  .valid-act>form:first-child{grid-column:1/-1}
+  .valid-act .btn{display:block;width:100%;text-align:center}
+  details.horaire[open]{grid-column:1/-1}
+  details.horaire form{max-width:none}
+  /* le fil d'activité se LIT EN DIAGONALE : deux lignes, le reste est dans
+     Demandes */
+  .feed li{padding:10px 16px}
+  .feed li>span:last-child{display:-webkit-box;-webkit-line-clamp:2;
+    -webkit-box-orient:vertical;overflow:hidden}
   .calls{min-width:520px}
-  /* Commune (5) et Durée (7). Les rangs ont bougé le 29/10 quand « Canal » est
-     passé en première colonne : masquer par NUMÉRO oblige à relire la liste des
-     en-têtes à chaque changement, et c'est exactement ce qu'on vient de faire. */
-  .calls th:nth-child(5),.calls td:nth-child(5),
-  .calls th:nth-child(7),.calls td:nth-child(7){display:none}
+  /* Commune et Durée, masquées par leur CLASSE (T26). Elles l'étaient par leur
+     rang (`nth-child(5)`), ce qui obligeait à recompter les en-têtes à chaque
+     colonne ajoutée — c'est arrivé le 29/10. */
+  .calls .c-commune,.calls .c-duree{display:none}
+  /* « Mon compte » et la déconnexion vivaient dans la barre latérale, que ce
+     même bloc masque : sur téléphone on ne pouvait NI changer son mot de passe
+     NI se déconnecter. L'avatar du haut y mène, la page porte la sortie. */
+  /* la plage libre : « du [date] au [date] » sur une ligne, le bouton dessous */
+  .periode{width:100%;display:grid;grid-template-columns:auto 1fr auto 1fr}
+  .periode input{width:100%;min-width:0}
+  .periode .btn{grid-column:1/-1}
+  .sortie{display:block}
+  .sortie .btn{width:100%}
   .mobilebar{display:flex;position:fixed;bottom:0;left:0;right:0;
     background:var(--surface);border-top:1px solid var(--line);z-index:20;
     justify-content:space-around;
@@ -896,11 +970,48 @@ details.horaire input{width:100%;min-height:38px;border:1px solid var(--line);
      posé (R101). Le jour où un `.btn` entre dans cette barre, il garderait la sienne. */
   .mobilebar .onglet{border:0;background:none;color:var(--faint);
     font:500 10px "Instrument Sans";display:flex;flex-direction:column;
-    align-items:center;gap:3px;padding:4px 8px;text-decoration:none}
+    align-items:center;gap:3px;padding:4px 2px;text-decoration:none;
+    flex:1 1 0;min-width:0}
   .mobilebar .onglet.on{color:var(--cuivre)}
   .mobilebar svg{width:19px;height:19px}
 }
-@media (max-width:520px){.g4,.g3{grid-template-columns:1fr}}
+/* SOUS 640 px, UNE DEMANDE EST UNE CARTE, PAS UNE LIGNE DE TABLEAU (T26). Huit
+   colonnes sur 390 px : le motif était coupé (« chaudier »), l'issue et le score
+   hors écran, et il fallait faire défiler de côté pour savoir si c'était urgent.
+   Même balisage — le tableau passe en `display:block` et chaque ligne devient une
+   grille à zones : qui / quand, quoi / où, issue / canal. */
+@media (max-width:640px){
+  table.calls,.calls tbody,.calls tr,.calls td{display:block}
+  table.calls{min-width:0}
+  .calls thead,.calls colgroup{display:none}
+  .calls tbody{padding:13px 16px 4px;border-bottom:1px solid var(--line)}
+  .calls tbody:last-child{border-bottom:0}
+  .calls tr.ligne{display:grid;grid-template-columns:auto 1fr auto;gap:7px 10px;
+    align-items:center;grid-template-areas:"score qui heure" "motif motif commune"
+    "issue issue canal"}
+  .calls tr.ligne>td{padding:0;border:0}
+  .calls td.c-score{grid-area:score}
+  .calls td.c-qui{grid-area:qui;min-width:0}
+  .calls td.c-heure{grid-area:heure;color:var(--faint);font-size:12.5px;
+    text-align:right}
+  .calls td.c-motif{grid-area:motif;color:var(--muted)}
+  .calls td.c-commune{grid-area:commune;display:block;text-align:right;
+    color:var(--muted);font-size:12.5px}
+  .calls td.c-canal{grid-area:canal;justify-self:end}
+  .calls tr.ligne>td:last-child{grid-area:issue}
+  .calls tr.depli>td{padding:0;border:0}
+  .calls details.appel>summary{padding:10px 0 9px;font-size:12.5px;
+    color:var(--marine)}
+  .transcript{margin:0 -16px;padding:14px 16px}
+  .bulle{max-width:88%}
+}
+@media (max-width:520px){.g3{grid-template-columns:1fr}}
+/* Les plus petits téléphones (320 px) : six onglets et deux boutons côte à côte
+   doivent encore tenir — le sixième onglet sortait de l'écran. */
+@media (max-width:360px){
+  .mobilebar .onglet{font-size:9px}
+  .valid-act .btn{padding:11px 6px;font-size:13px}
+}
 """
 
 # Les icônes de la navigation, reprises de la maquette. En SVG INLINE : ce n'est pas une
@@ -1013,8 +1124,14 @@ def _page_nelyo(produit: str, vue: str, corps: str, *, entreprise: str = "",
         + f"<nav>{liens}</nav>{pied_lateral}</aside>"
         + '<div class="main"><header class="topbar">'
         + f"<h1>{escape(titre or _TITRES.get(vue, ''))}</h1>"
-        + f'<div class="droite"><span class="avatar" style="width:32px;height:32px;'
-          f'font-size:12px">{escape(ini)}</span></div></header>'
+        # L'AVATAR EST UN LIEN vers « Mon compte » (T26) : sur téléphone la barre
+        # latérale n'existe pas, et c'était le seul chemin vers cet écran. En mode
+        # support il reste un simple rond — l'admin n'a rien à y faire.
+        + '<div class="droite">'
+        + (f'<span class="avatar">{escape(ini)}</span>' if vue_admin else
+           f'<a class="avatar" href="/app/compte" title="Mon compte" '
+           f'aria-label="Mon compte">{escape(ini)}</a>')
+        + "</div></header>"
         + f'<div class="content">{corps}</div></div></div>'
         + f'<nav class="mobilebar">{barre_mobile}</nav>'
         + "</body></html>")
@@ -1130,7 +1247,7 @@ def accueil(produit: str, prenom: str, entreprise: str, rdvs: list[dict],
             '<div class="card" style="border-left:3px solid var(--cuivre)">'
             '<div class="card-h"><h3>À valider</h3>'
             f'<span class="pill p-warn">{a_valider} rendez-vous en attente</span>'
-            '<span class="sub" style="margin-left:auto">Le client reçoit un SMS dès '
+            '<span class="sub fin">Le client reçoit un SMS dès '
             "votre décision</span></div>"
             + "".join(lignes) + "</div>")
     else:
@@ -1226,12 +1343,16 @@ def liste_appels(produit: str, prenom: str, appels: list[dict],
                    if a.get("urgent") else "")
         rang = (
             '<tr class="ligne">'
-            '<td><span class="pill {}">{}</span></td>'
-            '<td class="num">{}</td>'
-            '<td class="caller"><b>{}</b><span>{}</span></td>'
-            "<td>{}</td><td>{}</td>"
-            '<td><span class="score {}" style="width:30px;height:30px">{}</span></td>'
-            '<td class="num">{}</td>'
+            # Chaque cellule porte le NOM de sa colonne (T26) : sur téléphone la
+            # ligne devient une carte, et la feuille place les cellules par zone.
+            # La dernière reste nue — c'est « la dernière cellule » que T12 découpe.
+            '<td class="c-canal"><span class="pill {}">{}</span></td>'
+            '<td class="num c-heure">{}</td>'
+            '<td class="caller c-qui"><b>{}</b><span>{}</span></td>'
+            '<td class="c-motif">{}</td><td class="c-commune">{}</td>'
+            '<td class="c-score"><span class="score {}" '
+            'style="width:30px;height:30px">{}</span></td>'
+            '<td class="num c-duree">{}</td>'
             '<td><span class="pill {}">{}</span>{}</td></tr>'
         ).format(canal_teinte, escape(canal_nom),
                  escape(a["heure"]), escape(a["client"]), tel, escape(a["motif"]),
@@ -1280,7 +1401,8 @@ def liste_appels(produit: str, prenom: str, appels: list[dict],
         barre + '<div class="card" style="overflow-x:auto">'
         + '<table class="calls">' + colonnes
         + "<thead><tr><th>Canal</th><th>Reçue</th><th>Prospect</th><th>Motif</th>"
-        + "<th>Commune</th><th>Score</th><th>Durée</th><th>Issue</th></tr></thead>"
+        + '<th class="c-commune">Commune</th><th>Score</th>'
+        + '<th class="c-duree">Durée</th><th>Issue</th></tr></thead>'
         + "".join(lignes) + "</table></div>")
 
 
@@ -1366,8 +1488,7 @@ def stats(produit: str, prenom: str, entreprise: str, ca_eur: int, gagnes: int,
                       else (fen.get("du", ""), fen.get("au", "")))
     corps.append(
         '<div class="filters">' + raccourcis
-        + '<form method="get" action="/app/stats" '
-          'style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">'
+        + '<form class="periode" method="get" action="/app/stats">'
           '<label for="du" style="font-size:12.5px;color:var(--muted)">du</label>'
           f'<input id="du" type="date" name="du" value="{escape(val_du)}" '
           f'style="{champ}">'
@@ -1443,7 +1564,7 @@ def stats(produit: str, prenom: str, entreprise: str, ca_eur: int, gagnes: int,
             # HORS PÉRIODE, et il faut le dire : sans cette mention, la liste
             # contredirait le total juste au-dessus dès qu'on resserre la fenêtre, et
             # on chercherait l'erreur dans les chiffres au lieu de la lire ici.
-            '<span class="sub" style="margin-left:auto">C&#x27;est cette saisie qui '
+            '<span class="sub fin">C&#x27;est cette saisie qui '
             "fait le chiffre ci-dessus — <b>toutes périodes confondues</b></span>"
             "</div>" + "".join(lignes) + "</div>")
     else:
@@ -1675,7 +1796,7 @@ def agenda(produit: str, prenom: str, entreprise: str, jours: list[dict],
     if not vue_admin:
         formulaire = (
             '<div class="card"><div class="card-h"><h3>Ajouter à mon agenda</h3>'
-            '<span class="sub" style="margin-left:auto">Un chantier, un rendez-vous, '
+            '<span class="sub fin">Un chantier, un rendez-vous, '
             "des congés — l&#x27;assistant cessera de proposer ces heures</span></div>"
             '<div class="card-b"><form method="post" action="/app/agenda">'
             '<div class="ajout">'
@@ -1704,7 +1825,7 @@ def agenda(produit: str, prenom: str, entreprise: str, jours: list[dict],
         # compter les semaines en arrière.
         + (f'<a class="fbtn" href="/app/agenda?semaine={escape(aujourdhui)}">'
            "Aujourd&#x27;hui</a>" if aujourdhui else "")
-        + '<span style="margin-left:auto" class="legend">'
+        + '<span class="legend fin">'
         '<span><span class="sw" style="background:var(--marine-soft)"></span>'
         "RDV confirmé</span>"
         '<span><span class="sw" style="background:var(--cuivre-soft);'
@@ -1775,7 +1896,7 @@ def assistant(produit: str, prenom: str, entreprise: str, bloc: dict,
     def carte(titre, corps, sous=""):
         return ('<div class="card"><div class="card-h">'
                 f"<h3>{escape(titre)}</h3>"
-                + (f'<span class="sub" style="margin-left:auto">{escape(sous)}</span>'
+                + (f'<span class="sub fin">{escape(sous)}</span>'
                    if sous else "")
                 + f'</div><div class="card-b">{corps}</div></div>')
 
@@ -2710,7 +2831,7 @@ def compte(produit: str, prenom: str, entreprise: str, telephone: str,
     corps = (
         bandeau
         + '<div class="card"><div class="card-h"><h3>Comment vous vous connectez</h3>'
-          f'<span class="sub" style="margin-left:auto">{escape(etat)}</span></div>'
+          f'<span class="sub fin">{escape(etat)}</span></div>'
           '<div class="card-b">'
           '<dl class="kv"><dt>Votre mobile</dt><dd>' + escape(telephone or "—")
         + "</dd>"
@@ -2722,7 +2843,12 @@ def compte(produit: str, prenom: str, entreprise: str, telephone: str,
         + '<div class="card"><div class="card-h">'
           f"<h3>{'Changer' if a_un_mot_de_passe else 'Définir'} mon mot de passe</h3>"
           "</div>"
-          f'<div class="card-b">{formulaire}</div></div>')
+          f'<div class="card-b">{formulaire}</div></div>'
+        # `.sortie` : masquée tant que la barre latérale est là (elle porte déjà ce
+        # bouton), affichée quand elle disparaît. Jamais en mode support.
+        + ("" if vue_admin else
+           '<form class="sortie" method="post" action="/deconnexion">'
+           '<button class="btn" type="submit">Se déconnecter</button></form>'))
     return _page_nelyo(produit, "compte", corps, entreprise=entreprise, prenom=prenom,
                        commune=commune, a_valider=a_valider, vue_admin=vue_admin,
                        titre="Mon compte")

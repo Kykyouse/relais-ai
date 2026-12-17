@@ -7071,6 +7071,106 @@ def check_couleur_par_position() -> bool:
     return True
 
 
+def check_espace_sur_telephone() -> bool:
+    """T26 : l'espace artisan se tient sur un téléphone — l'appareil NORMAL de l'artisan.
+
+    Trouvé le 17/12 en CAPTURANT chaque écran dans un cadre de 390 px (Claude Code, à la
+    demande de Geoffrey : « bosser sur sa visualisation sur mobile »). Six défauts,
+    dont deux qui n'étaient pas de la mise en page mais des IMPASSES :
+
+    1. « Mon compte » et « Se déconnecter » vivaient dans la barre latérale, que le
+       bloc responsive masque : sur téléphone, aucun chemin vers l'un ni l'autre ;
+    2. « Demandes » était un tableau de huit colonnes : motif coupé en plein mot,
+       score et issue hors écran ;
+    3. les tuiles s'empilaient sur une colonne (quatre cartes pour quatre chiffres) ;
+    4. les champs de « Ajouter à mon agenda » n'avaient aucune règle de style ;
+    5. cinq `style="margin-left:auto"` en ligne, qu'aucune media query ne peut défaire ;
+    6. l'agenda écrivait « 14 déce » : un mois TRONQUÉ à quatre lettres, pas abrégé.
+
+    Comme R99/R100, c'est un verrou TEXTUEL : la suite ne rend pas le CSS. Il interdit
+    les formes qui ont mordu ; le rendu, lui, se REGARDE (captures à 390 px).
+    """
+    import re as _re
+    from fastapi.testclient import TestClient
+    from relais_proto import calendar_stub as _cal
+    from relais_proto.api import creer_app
+    from relais_proto.depot import DepotMemoire
+    from relais_proto.pages import _STYLE_NELYO
+    from relais_proto.registre import Artisan, Registre, empreinte as emp_token
+
+    registre = Registre([Artisan("art-dupont", "+33189701234", emp_token("tok"), CFG,
+                                 telephone="+33612345678")],
+                        emp_token("secret-voix"))
+    depot = DepotMemoire()
+    app = creer_app(depot, registre, MockLLM, lambda: LUNDI_9H,
+                    base_url="https://nelyo.test", cookie_secure=False)
+    with TestClient(app) as julien:
+        if not connecter_par_sms(julien, depot, "06 12 34 56 78"):
+            print("   connexion par code SMS impossible")
+            return False
+        pages = {p: julien.get(p).text for p in
+                 ("/app", "/app/demandes", "/app/agenda", "/app/stats",
+                  "/app/assistant", "/app/compte")}
+
+    # 1. les deux impasses
+    if '<a class="avatar" href="/app/compte"' not in pages["/app"]:
+        print("   l'avatar du haut ne mène pas à « Mon compte » : sur téléphone,\n"
+              "     où la barre latérale est masquée, l'écran est inatteignable")
+        return False
+    if not _re.search(r'<form class="sortie"[^>]*action="/deconnexion"',
+                      pages["/app/compte"]):
+        print("   « Mon compte » ne porte pas la déconnexion : sur téléphone,\n"
+              "     on ne peut plus sortir de sa session")
+        return False
+    if ".sortie{display:none}" not in _STYLE_NELYO:
+        print("   `.sortie` n'est pas masquée par défaut : deux boutons de\n"
+              "     déconnexion sur grand écran")
+        return False
+
+    # 2. Demandes en cartes, colonnes désignées par leur nom
+    etroit = _STYLE_NELYO.split("@media (max-width:640px)")
+    if len(etroit) != 2 or "table.calls,.calls tbody,.calls tr,.calls td{display:block}" \
+            not in etroit[1]:
+        print("   sous 640 px le tableau des demandes reste un tableau")
+        return False
+    if _re.search(r"\.calls t[dh]:nth-child", _STYLE_NELYO):
+        print("   une colonne des demandes est encore visée par son RANG")
+        return False
+
+    # 3. les tuiles ne retombent jamais sur une colonne
+    if _re.search(r"\.g4[^{}]*\{grid-template-columns:1fr\}", _STYLE_NELYO):
+        print("   les tuiles `.g4` repassent sur une colonne")
+        return False
+
+    # 4. les champs de l'agenda ont un habillage
+    if ".ajout input,.ajout select{" not in _STYLE_NELYO:
+        print("   les champs de « Ajouter à mon agenda » n'ont pas de règle")
+        return False
+
+    # 5. plus de poussée à droite en style en ligne
+    for chemin_page, html in pages.items():
+        if 'style="margin-left:auto"' in html:
+            print(f"   {chemin_page} : `margin-left:auto` en style en ligne —\n"
+                  "     une media query ne peut pas le défaire (classe `.fin`)")
+            return False
+
+    # 6. un mois abrégé n'est pas un mois tronqué
+    courts = getattr(_cal, "MOIS_COURTS_FR", None)
+    if not courts or len(courts) != 12:
+        print("   pas de table des mois abrégés (`MOIS_COURTS_FR`)")
+        return False
+    for long_, court in zip(_cal.MOIS_FR, courts):
+        if court != long_ and not court.endswith("."):
+            print(f"   « {court} » n'est ni « {long_} » ni une abréviation pointée")
+            return False
+    tronque = _cal.MOIS_FR[LUNDI_9H.month - 1][:4]
+    if tronque not in courts and _re.search(
+            r"<span>\d+ " + tronque + r"(<| ·)", pages["/app/agenda"]):
+        print(f"   l'agenda écrit encore le mois tronqué (« {tronque} »)")
+        return False
+    return True
+
+
 def check_selecteurs_non_scopes() -> bool:
     """R100 : aucune règle de la feuille de l'espace artisan ne vise un élément nu
     que le gabarit emploie PLUSIEURS fois dans des rôles différents.
@@ -7265,7 +7365,9 @@ def check_page_mes_appels() -> bool:
             print(f"   {page.count('<table')} tableaux sur la page : des colonnes "
                   f"réparties entre plusieurs tableaux ne peuvent pas s'aligner")
             return False
-        if len(_re_t12.findall(r"<th>", page)) != 8 \
+        # `<th[ >]` depuis T26 : deux en-têtes portent une classe (colonnes masquées
+        # par leur NOM sur petit écran, et non plus par leur rang).
+        if len(_re_t12.findall(r"<th[ >]", page)) != 8 \
                 or len(_re_t12.findall(r"<col ", page)) != 8:
             print("   l'en-tête et les largeurs déclarées ne comptent pas 8 colonnes")
             return False
@@ -14726,6 +14828,14 @@ def run() -> int:
     if check_couleur_par_position():
         print("   → aucun lien ne tient sa couleur de son conteneur : un bouton "
               "posé dans une barre de menu garde la sienne : ✅ PASS")
+    else:
+        print("   → ❌ FAIL")
+        echecs += 1
+
+    print(f"\n──── T26_espace_sur_telephone ────")
+    if check_espace_sur_telephone():
+        print("   → sur téléphone : compte et déconnexion atteignables, demandes en "
+              "cartes, tuiles 2 × 2, champs habillés, mois abrégés : ✅ PASS")
     else:
         print("   → ❌ FAIL")
         echecs += 1

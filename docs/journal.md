@@ -5,7 +5,7 @@
 
 ---
 
-# ÉTAT AU 08/12/2026 — à lire en premier
+# ÉTAT AU 17/12/2026 — à lire en premier
 
 > **Ce bloc se REMPLACE, il ne s'empile pas.** Les entrées datées plus bas sont le journal
 > chronologique (le pourquoi des décisions) ; ce bloc-ci est le où-on-en-est.
@@ -16,7 +16,7 @@ Le produit s'appelle **NELYO** et **il tourne en ligne** :
 <https://nelyo-api.onrender.com>, cron compris, sur une base de production séparée.
 Depuis le 21/09 **un artisan s'inscrit sans commit ni redéploiement** : sa config vit en
 base et s'édite dans `/admin`. La compréhension est au LLM sous contrat fermé, mesurée à
-**68/70** au banc d'extraction et **57/57** en éval réelle ×3 ; **121 tests** de
+**68/70** au banc d'extraction et **57/57** en éval réelle ×3 ; **122 tests** de
 non-régression. Il reste **un seul mur** : aucun numéro n'est joignable depuis la France.
 
 > ⚠️ **ÉTAT RÉEL DE LA PRODUCTION AU 29/10 : à vérifier avant de rien croire du
@@ -40,7 +40,7 @@ les évals LLM réelles (la clé API ne voyage pas) et `run_depot_pg` (Supabase)
 
 ```bash
 cd proto
-python run_scenario.py                              # 121 tests, ~3 s — sans clé NI BASE (R93)
+python run_scenario.py                              # 122 tests, ~3 s — sans clé NI BASE (R93)
 python run_extract_eval.py [--mock] [--only …]      # banc d'EXTRACTION : 68/70, p50 1131 ms
 python run_llm_eval.py [--mock] [--n 3]             # éval appelant-simulé (19 personas)
 python run_depot_pg.py [--migrer]                   # contrat du port contre Supabase
@@ -115,6 +115,7 @@ pause** (DNS qui ne résout plus, pooler qui répond `tenant/user not found`). B
 | **Canal FORMULAIRE : « Demandes » multi-canal** | ✅ **29/10** | T23 + migration 016 ; capte un prospect SANS numéro FR |
 | **Qualification par SMS d'une demande écrite** | ❌ | suspendue à la RÉCEPTION de SMS (questions OVH) |
 | **Mentions légales + confidentialité** (`/mentions-legales`) | ✅ **08/12** | T19 ; identité lue dans `config/produit.json` (extrait RNE du 20/11), hors portail |
+| **Espace artisan sur téléphone** | ✅ **17/12** | T26 ; regardé à 390 et 320 px, bureau inchangé — **sur `wip`, pas déployé** |
 | **Facturation (code)** | ❌ | rien de commencé |
 | Éval LLM réelle, 19 personas × 3 | ✅ 57/57 le 09/09 | à rejouer après R94 |
 
@@ -353,6 +354,37 @@ chantier voix.**
 
 
 ---
+
+## 17/12 — L'espace artisan sur téléphone, regardé à 390 px (T26)
+
+**Fait.** Chaque écran de `/app` capturé dans un cadre de 390 px puis de 320 px (aperçu
+local + Chrome sans tête ; un cadre et non une fenêtre, Chrome refusant de descendre
+sous 500 px de large). Six défauts, verrouillés par **T26** :
+
+- **deux impasses** : « Mon compte » et « Se déconnecter » vivaient dans la barre
+  latérale, que le bloc responsive masque — sur téléphone on ne pouvait ni changer son
+  mot de passe ni sortir. L'avatar du haut est devenu un lien, et la page porte la sortie
+  (`.sortie`, masquée tant que la barre latérale existe) ;
+- **Demandes** : sous 640 px une demande est une CARTE (même balisage, le tableau passe
+  en `display:block` et la ligne en grille à zones). Les colonnes sont désignées par
+  leur classe (`c-motif`, `c-commune`…) et plus par leur rang ;
+- tuiles en 2 × 2, boutons à hauteur de doigt, « Valider » sur toute la largeur, champs
+  à 16 px (sinon iOS zoome au focus), fil d'activité sur deux lignes ;
+- **Agenda** : la semaine PASSE DEVANT le mini-calendrier, un jour vide tient sur une
+  ligne, les champs d'ajout sont enfin habillés (ils n'avaient aucune règle, bureau
+  compris), et « 14 déce » devient « 14 déc. » (`MOIS_COURTS_FR`).
+
+**Décidé.** Le calendrier après la semaine, sur téléphone — l'inverse du choix du 29/10.
+Motif : on ouvre l'agenda pour savoir ce qu'on a aujourd'hui, et le calendrier en tête
+mettait le RDV du jour sous le pli. À confirmer par Geoffrey à l'usage.
+
+**Pas touché, vu au passage.** Les motifs s'affichent en clé brute (`devis_sdb`,
+`chaudiere_panne`) dans Demandes et l'agenda ; la page de connexion est restée dans
+l'ancien habillage (bouton vert) ; six onglets en bas dont « Facturation », qui est une
+page à venir. Et le pool de connexions (R102, `cea863f`) n'est **toujours pas sur
+`main`** : `/sante` est sain ce 17/12, mais la prod tourne `c1acaf7`.
+
+**Prochaine étape.** Regarder sur un vrai téléphone, puis `main` ← `wip`.
 
 ## 08/12 — La micro-entreprise existe : les mentions légales, et ce qui s'achète sans argent
 
