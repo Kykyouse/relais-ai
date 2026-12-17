@@ -115,7 +115,7 @@ pause** (DNS qui ne résout plus, pooler qui répond `tenant/user not found`). B
 | **Canal FORMULAIRE : « Demandes » multi-canal** | ✅ **29/10** | T23 + migration 016 ; capte un prospect SANS numéro FR |
 | **Qualification par SMS d'une demande écrite** | ❌ | suspendue à la RÉCEPTION de SMS (questions OVH) |
 | **Mentions légales + confidentialité** (`/mentions-legales`) | ✅ **08/12** | T19 ; identité lue dans `config/produit.json` (extrait RNE du 20/11), hors portail |
-| **Espace artisan sur téléphone** | ✅ **17/12** | T26 ; regardé à 390 et 320 px, bureau inchangé — **sur `wip`, pas déployé** |
+| **Espace artisan sur téléphone** | ✅ **17/12** | T26 ; regardé à 390 et 320 px, bureau inchangé — **en ligne depuis le 17/12** (`1682293`) |
 | **Facturation (code)** | ❌ | rien de commencé |
 | Éval LLM réelle, 19 personas × 3 | ✅ 57/57 le 09/09 | à rejouer après R94 |
 
@@ -397,10 +397,16 @@ l'admin n'ont pas bougé. Une maquette mobile partageable (canevas Design, six �
 a été faite le même jour à partir du rendu réel.
 
 **Pas touché, vu au passage.** Six onglets en bas dont « Facturation », qui est une
-page à venir. Et le pool de connexions (R102, `cea863f`) n'est **toujours pas sur
-`main`** : `/sante` est sain ce 17/12, mais la prod tourne `c1acaf7`.
+page à venir.
 
-**Prochaine étape.** Regarder sur un vrai téléphone, puis `main` ← `wip`.
+**Déployé le 17/12 en fin de journée.** `main` ← `wip` en avance rapide, six commits
+dont le pool de connexions (R102, `cea863f`) qui attendait depuis le 08/12. Aucune
+migration. `/sante` rend `1682293`, base joignable, schéma à jour ; `/connexion` sert
+la carte Nelyo. Le bloc d'alerte du 29/10 en tête de ce fichier est donc PÉRIMÉ sur
+son point principal (le correctif est en ligne) — à retirer à la prochaine réécriture
+du bloc d'état.
+
+**Prochaine étape.** Regarder sur un vrai téléphone, en ligne.
 
 ## 08/12 — La micro-entreprise existe : les mentions légales, et ce qui s'achète sans argent
 
