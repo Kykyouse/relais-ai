@@ -2059,7 +2059,8 @@ def creer_app(depot, registre: Registre, fabrique_llm, horloge=None,
                 "heure": _heure(l.debut_a, cfg) if l.debut_a else "—",
                 "client": s.get("nom") or "Numéro masqué",
                 "telephone": tel, "telephone_lisible": _tel_lisible(tel),
-                "motif": s.get("prestation") or _resume(d),
+                "motif": (pages.libelle_prestation(s.get("prestation") or "")
+                          or _resume(d)),
                 "commune": s.get("commune") or s.get("code_postal") or "—",
                 "score": d.get("score", 0),
                 "duree": _duree(l),
@@ -2152,7 +2153,8 @@ def creer_app(depot, registre: Registre, fabrique_llm, horloge=None,
         def _client(r) -> dict:
             s = depot.lead(r.lead_id).donnees.get("slots") or {}
             return {"client": s.get("nom") or "Client",
-                    "motif": s.get("prestation") or "intervention"}
+                    "motif": pages.libelle_prestation(
+                        s.get("prestation") or "intervention")}
 
         # à déclarer : validé, créneau passé (en DATE LOCALE de l'artisan — règle n°7 :
         # la date du créneau est une heure de pendule, elle se compare à aujourd'hui
@@ -2296,7 +2298,7 @@ def creer_app(depot, registre: Registre, fabrique_llm, horloge=None,
                 "id": r.id, "tri": r.creneau.get("de", ""),
                 "heures": f"{r.creneau.get('de', '')} – {r.creneau.get('a', '')}",
                 "titre": s.get("nom") or "Client",
-                "detail": (s.get("prestation") or "") + (
+                "detail": pages.libelle_prestation(s.get("prestation") or "") + (
                     f" · {s['commune']}" if s.get("commune") else ""),
                 "classe": "e-ok" if valide else "e-wait",
                 "de": r.creneau.get("de", ""), "a": r.creneau.get("a", ""),
@@ -2556,9 +2558,9 @@ def creer_app(depot, registre: Registre, fabrique_llm, horloge=None,
             # de la copie. L'artisan lisait « Quand il promet un rappel (ouvree) ».
             "dit": [("accueil", formule_accueil(cfg))]
                    + [(q, p) for q, p in promesse.items()],
-            "couvertes": [p.replace("_", " ") for p in
+            "couvertes": [pages.libelle_prestation(p) for p in
                           (cfg.get("prestations", {}).get("couvertes") or [])],
-            "refusees": [p.replace("_", " ") for p in
+            "refusees": [pages.libelle_prestation(p) for p in
                          (cfg.get("prestations", {}).get("refusees") or [])],
             "communes": communes, "limitrophes": bordures,
             "agenda": [

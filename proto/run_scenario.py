@@ -3828,7 +3828,9 @@ def check_portes_artisan() -> bool:
             return False
 
         def _msg(page):
-            m = _re.search(r'class="raisons">([^<]*)</p>', page)
+            # `refus` depuis T27 : `raisons` était AUSSI la classe de l'introduction,
+            # placée avant — ce verrou comparait donc deux introductions.
+            m = _re.search(r'class="refus">([^<]*)</p>', page)
             return m.group(1) if m else ""
         if _msg(faux.text) != _msg(absent.text) or not _msg(faux.text):
             print("   le message distingue un numéro connu d'un numéro inconnu — "
@@ -5057,8 +5059,10 @@ def check_page_assistant() -> bool:
 
     # 2. couvertes et refusées ne se confondent pas. `chip x` est la marque du refus :
     # la chercher NUE laisserait passer une refusée rendue comme acceptée.
-    refusees = [p.replace("_", " ") for p in CFG["prestations"]["refusees"]]
-    couvertes = [p.replace("_", " ") for p in CFG["prestations"]["couvertes"]]
+    # Par la MÊME fonction que l'écran (T27) : ce test avait sa propre traduction.
+    from relais_proto.pages import libelle_prestation as _lib_t17
+    refusees = [_lib_t17(p) for p in CFG["prestations"]["refusees"]]
+    couvertes = [_lib_t17(p) for p in CFG["prestations"]["couvertes"]]
     if not refusees or not couvertes:
         print("   la config de test n'a plus de prestations : ce test ne prouve rien")
         return False
@@ -7167,6 +7171,94 @@ def check_espace_sur_telephone() -> bool:
     if tronque not in courts and _re.search(
             r"<span>\d+ " + tronque + r"(<| ·)", pages["/app/agenda"]):
         print(f"   l'agenda écrit encore le mois tronqué (« {tronque} »)")
+        return False
+    return True
+
+
+def check_motifs_et_connexion() -> bool:
+    """T27 : une prestation s'affiche en FRANÇAIS, et la porte d'entrée porte la marque.
+
+    Deux restes relevés le 17/12 en regardant l'espace sur téléphone (T26), corrigés à
+    la demande de Geoffrey :
+
+    1. **Les motifs en clé brute.** « Demandes » et l'agenda écrivaient `devis_sdb`,
+       `chaudiere_panne` : la CLÉ de config, celle que le contrôleur compare, servie
+       telle quelle à l'artisan. L'écran « Assistant IA » en faisait déjà une version
+       à demi lisible (`devis sdb`) par un `replace` écrit sur place — donc deux
+       traductions, et trois écrans qui ne disaient pas la même chose. Désormais UNE
+       fonction, `pages.libelle_prestation`, et tous les écrans passent par elle.
+       Une clé inconnue de la table (un artisan peut déclarer les siennes) retombe sur
+       sa forme lisible, jamais sur la clé ; un texte libre n'est pas touché.
+
+    2. **La connexion dans l'ancien habillage.** Bouton vert, police système, aucun
+       logo : le premier écran que l'artisan voit ne ressemblait pas au produit qu'il
+       ouvre. Elle et l'écran du code passent dans la carte Nelyo (`.sas`).
+
+    Au passage, ce test répare un verrou de T16 : il lisait le message d'erreur par
+    `class="raisons"`, que portait AUSSI le paragraphe d'introduction, placé avant —
+    il comparait donc deux fois la même introduction. L'erreur a maintenant sa classe.
+    """
+    import pathlib as _pl
+    import re as _re
+    from fastapi.testclient import TestClient
+    from relais_proto import api as _api
+    from relais_proto import pages as _pages
+    from relais_proto.api import creer_app
+    from relais_proto.depot import DepotMemoire
+    from relais_proto.registre import Artisan, Registre, empreinte as emp_token
+
+    lib = getattr(_pages, "libelle_prestation", None)
+    if lib is None:
+        print("   pas de `pages.libelle_prestation` : chaque écran traduit dans son coin")
+        return False
+    attendus = {"devis_sdb": "Devis salle de bain",
+                "chaudiere_panne": "Panne de chaudière",
+                # inconnue de la table : lisible quand même
+                "pose_adoucisseur": "Pose adoucisseur",
+                # un texte libre (formulaire, résumé) ne se réécrit pas
+                "Bonjour, j'ai une fuite · Nogent": "Bonjour, j'ai une fuite · Nogent",
+                "": ""}
+    for cle, voulu in attendus.items():
+        if lib(cle) != voulu:
+            print(f"   libelle_prestation({cle!r}) = {lib(cle)!r}, attendu {voulu!r}")
+            return False
+    for cle in (CFG["prestations"]["couvertes"] + CFG["prestations"]["refusees"]):
+        if "_" in lib(cle) or lib(cle) == cle.replace("_", " "):
+            print(f"   la prestation {cle!r} du modèle n'a pas de libellé écrit")
+            return False
+
+    # aucun écran ne reçoit plus la clé nue
+    source = _pl.Path(_api.__file__).read_text(encoding="utf-8")
+    nus = _re.findall(r'"(?:motif|detail)": \(?s\.get\("prestation"\)', source)
+    if nus or 'p.replace("_", " ") for p in' in source:
+        print("   `api.py` passe encore une prestation à l'écran sans la traduire")
+        return False
+
+    # la porte d'entrée
+    registre = Registre([Artisan("art-dupont", "+33189701234", emp_token("tok"), CFG,
+                                 telephone="+33612345678")],
+                        emp_token("secret-voix"))
+    app = creer_app(DepotMemoire(), registre, MockLLM, lambda: LUNDI_9H,
+                    base_url="https://nelyo.test", cookie_secure=False)
+    with TestClient(app) as visiteur:
+        entree = visiteur.get("/connexion").text
+        code = visiteur.post("/connexion", data={"telephone": "06 12 34 56 78"}).text
+    for nom, page in (("connexion", entree), ("saisie du code", code)):
+        for marque in ('class="sas"', 'class="logo-mark"', 'class="btn btn-cu"'):
+            if marque not in page:
+                print(f"   l'écran « {nom} » n'est pas dans la carte Nelyo "
+                      f"({marque} absent)")
+                return False
+        if "#1a6b3c" in page:
+            print(f"   l'écran « {nom} » porte encore le vert de l'ancien habillage")
+            return False
+    # ce qui fait marcher le gestionnaire de mots de passe et le clavier du code
+    for attribut in ('autocomplete="username"', 'autocomplete="current-password"'):
+        if attribut not in entree:
+            print(f"   la connexion a perdu {attribut}")
+            return False
+    if 'autocomplete="one-time-code"' not in code:
+        print("   l'écran du code a perdu `one-time-code`")
         return False
     return True
 
@@ -14836,6 +14928,14 @@ def run() -> int:
     if check_espace_sur_telephone():
         print("   → sur téléphone : compte et déconnexion atteignables, demandes en "
               "cartes, tuiles 2 × 2, champs habillés, mois abrégés : ✅ PASS")
+    else:
+        print("   → ❌ FAIL")
+        echecs += 1
+
+    print(f"\n──── T27_motifs_et_connexion ────")
+    if check_motifs_et_connexion():
+        print("   → une prestation se lit en français sur tous les écrans, et la "
+              "connexion porte l'habillage du produit : ✅ PASS")
     else:
         print("   → ❌ FAIL")
         echecs += 1

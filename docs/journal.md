@@ -16,7 +16,7 @@ Le produit s'appelle **NELYO** et **il tourne en ligne** :
 <https://nelyo-api.onrender.com>, cron compris, sur une base de production séparée.
 Depuis le 21/09 **un artisan s'inscrit sans commit ni redéploiement** : sa config vit en
 base et s'édite dans `/admin`. La compréhension est au LLM sous contrat fermé, mesurée à
-**68/70** au banc d'extraction et **57/57** en éval réelle ×3 ; **122 tests** de
+**68/70** au banc d'extraction et **57/57** en éval réelle ×3 ; **123 tests** de
 non-régression. Il reste **un seul mur** : aucun numéro n'est joignable depuis la France.
 
 > ⚠️ **ÉTAT RÉEL DE LA PRODUCTION AU 29/10 : à vérifier avant de rien croire du
@@ -40,7 +40,7 @@ les évals LLM réelles (la clé API ne voyage pas) et `run_depot_pg` (Supabase)
 
 ```bash
 cd proto
-python run_scenario.py                              # 122 tests, ~3 s — sans clé NI BASE (R93)
+python run_scenario.py                              # 123 tests, ~3 s — sans clé NI BASE (R93)
 python run_extract_eval.py [--mock] [--only …]      # banc d'EXTRACTION : 68/70, p50 1131 ms
 python run_llm_eval.py [--mock] [--n 3]             # éval appelant-simulé (19 personas)
 python run_depot_pg.py [--migrer]                   # contrat du port contre Supabase
@@ -378,9 +378,18 @@ sous 500 px de large). Six défauts, verrouillés par **T26** :
 Motif : on ouvre l'agenda pour savoir ce qu'on a aujourd'hui, et le calendrier en tête
 mettait le RDV du jour sous le pli. À confirmer par Geoffrey à l'usage.
 
-**Pas touché, vu au passage.** Les motifs s'affichent en clé brute (`devis_sdb`,
-`chaudiere_panne`) dans Demandes et l'agenda ; la page de connexion est restée dans
-l'ancien habillage (bouton vert) ; six onglets en bas dont « Facturation », qui est une
+**Suite le même jour (T27).** Les motifs ne s'affichent plus en clé brute :
+`pages.libelle_prestation` (« devis_sdb » → « Devis salle de bain ») sert Demandes,
+l'agenda, les statistiques ET « Assistant IA », qui avait son propre `replace` — une
+clé hors table retombe sur sa forme lisible, un texte libre n'est pas touché. La
+connexion, l'écran du code et « Action impossible » quittent l'ancien habillage pour la
+carte Nelyo (`_page_sas`, feuille du portail) ; `_page_app` n'a plus d'appelant et
+disparaît. Au passage, T16 lisait l'INTRODUCTION à la place du message d'erreur (même
+classe `raisons`, placée avant) : l'erreur a sa classe `refus`, et le verrou verrouille.
+
+**Pas touché, vu au passage.** Les pages du CLIENT (`/c/…`, lien SMS) restent dans
+l'ancien habillage, bouton vert compris — c'est le client de l'artisan, pas l'artisan,
+à trancher à part ; `/admin` aussi. Six onglets en bas dont « Facturation », qui est une
 page à venir. Et le pool de connexions (R102, `cea863f`) n'est **toujours pas sur
 `main`** : `/sante` est sain ce 17/12, mais la prod tourne `c1acaf7`.
 

@@ -172,15 +172,38 @@ a { color: #1a6b3c; }
 """
 
 
-def _page_app(produit: str, titre: str, corps: str) -> str:
-    return (
-        "<!DOCTYPE html>\n"
-        '<html lang="fr"><head><meta charset="utf-8">'
-        '<meta name="viewport" content="width=device-width, initial-scale=1">'
-        '<meta name="robots" content="noindex, nofollow">'
-        f"<title>{escape(titre)} · {escape(produit)}</title>"
-        f"<style>{_STYLE_APP}</style></head>"
-        f'<body><main>{corps}<p class="marque">{escape(produit)}</p></main></body></html>')
+# CE QUE L'ARTISAN LIT À LA PLACE D'UNE CLÉ DE PRESTATION (T27). La config et le
+# contrôleur parlent en clés (`devis_sdb`) ; un écran, lui, parle français. La table
+# couvre le vocabulaire du métier visé en V1 ; un artisan peut déclarer d'autres clés
+# dans sa config, et elles retombent sur leur forme lisible — jamais sur la clé nue.
+# UNE fonction pour tous les écrans : « Assistant IA » avait son `replace` à lui, et
+# trois écrans ne disaient pas la même chose de la même prestation.
+_PRESTATIONS = {
+    "fuite": "Fuite",
+    "chaudiere_panne": "Panne de chaudière",
+    "chauffe_eau": "Chauffe-eau",
+    "wc_evacuation": "WC et évacuation",
+    "robinetterie": "Robinetterie",
+    "devis_chaudiere": "Devis chaudière",
+    "devis_pac": "Devis pompe à chaleur",
+    "devis_sdb": "Devis salle de bain",
+    "entretien_chaudiere": "Entretien de chaudière",
+    "debouchage_colonne_immeuble": "Débouchage de colonne d'immeuble",
+    "gaz_installation_neuve": "Installation gaz neuve",
+}
+_CLE = __import__("re").compile(r"[a-z0-9]+(_[a-z0-9]+)*")
+
+
+def libelle_prestation(cle: str) -> str:
+    """« devis_sdb » → « Devis salle de bain ». Ne touche QUE ce qui a la forme d'une
+    clé : le même champ d'écran porte parfois un texte libre (demande écrite, résumé
+    du scoring), et celui-là se rend tel que le client l'a dit."""
+    cle = cle or ""
+    if cle in _PRESTATIONS:
+        return _PRESTATIONS[cle]
+    if _CLE.fullmatch(cle):
+        return cle.replace("_", " ").capitalize()
+    return cle
 
 
 def action_impossible(produit: str, raison: str) -> str:
@@ -190,12 +213,12 @@ def action_impossible(produit: str, raison: str) -> str:
     Le motif vient du domaine — c'est lui qui sait pourquoi — la page ne fait que
     l'habiller et proposer le retour.
     """
-    return _page_app(
+    return _page_sas(
         produit,
         "Action impossible",
         "<h1>Action impossible</h1>"
-        f'<p class="raisons">{escape(raison)}</p>'
-        '<p class="apres"><a href="/app">Revenir à mes rendez-vous</a></p>')
+        f'<p class="intro">{escape(raison)}</p>'
+        '<a class="btn btn-cu" href="/app">Revenir à mes rendez-vous</a>')
 
 
 def connexion(produit: str, erreur: str = "") -> str:
@@ -215,22 +238,25 @@ def connexion(produit: str, erreur: str = "") -> str:
     navigateur. Sans lui, « l'enregistrer dans son appareil » ne marche tout simplement
     pas — l'artisan retaperait son mot de passe à chaque fois.
     """
-    alerte = f'<p class="raisons">{escape(erreur)}</p>' if erreur else ""
-    return _page_app(
+    # `refus` et non plus `raisons` (T27) : l'erreur partageait sa classe avec
+    # l'introduction, et rien ne la distinguait à l'œil non plus.
+    alerte = f'<p class="refus">{escape(erreur)}</p>' if erreur else ""
+    return _page_sas(
         produit,
         "Connexion",
         "<h1>Connexion</h1>"
-        '<p class="raisons">Votre mobile et votre mot de passe. Sans mot de passe, '
+        '<p class="intro">Votre mobile et votre mot de passe. Sans mot de passe, '
         "vous recevrez un code par SMS.</p>"
         + alerte
         + '<form method="post" action="/connexion">'
-          "<label>Mobile</label>"
-          '<input type="tel" name="telephone" autocomplete="username" '
-          'inputmode="numeric" placeholder="06 12 34 56 78" required>'
-          "<label>Mot de passe <small>(si vous en avez un)</small></label>"
-          '<input type="password" name="mot_de_passe" '
-          'autocomplete="current-password">'
-          '<label></label><button type="submit">Se connecter</button></form>')
+          '<div class="champ"><label for="tel">Mobile</label>'
+          '<input id="tel" type="tel" name="telephone" autocomplete="username" '
+          'inputmode="numeric" placeholder="06 12 34 56 78" required></div>'
+          '<div class="champ"><label for="mdp">Mot de passe '
+          "<small>(si vous en avez un)</small></label>"
+          '<input id="mdp" type="password" name="mot_de_passe" '
+          'autocomplete="current-password"></div>'
+          '<button class="btn btn-cu" type="submit">Se connecter</button></form>')
 
 
 def saisie_code(produit: str, telephone: str, erreur: str = "") -> str:
@@ -255,21 +281,21 @@ def saisie_code(produit: str, telephone: str, erreur: str = "") -> str:
     `connexion.DUREE_MINUTES`, et l'écrire ici en ferait une seconde source qui
     vieillirait seule.
     """
-    alerte = f'<p class="raisons">{escape(erreur)}</p>' if erreur else ""
-    return _page_app(
+    alerte = f'<p class="refus">{escape(erreur)}</p>' if erreur else ""
+    return _page_sas(
         produit,
         "Code reçu par SMS",
         "<h1>Votre code</h1>"
-        f'<p class="raisons">Si le {escape(telephone)} est bien le mobile d&#x27;un '
+        f'<p class="intro">Si le {escape(telephone)} est bien le mobile d&#x27;un '
         "artisan, un code vous arrive par SMS. Valable quelques minutes.</p>"
         + alerte
         + '<form method="post" action="/connexion/code">'
-          "<label>Code</label>"
-          '<input type="text" name="code" inputmode="numeric" '
+          '<label for="code">Code</label>'
+          '<input id="code" class="code" type="text" name="code" inputmode="numeric" '
           'autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" '
           'autofocus required>'
-          '<label></label><button type="submit">Entrer</button></form>'
-          '<p class="apres"><a href="/connexion">Recommencer avec un autre numéro</a></p>')
+          '<button class="btn btn-cu" type="submit">Entrer</button></form>'
+          '<p class="pied"><a href="/connexion">Recommencer avec un autre numéro</a></p>')
 
 
 # ------------------------------------------------------------------ côté admin
@@ -2563,7 +2589,42 @@ _STYLE_PORTAIL = _SOCLE_NELYO + """
   padding:10px 13px;font-size:13px;font-weight:600;margin:0 0 16px}
 .sas .pied{color:var(--faint);font-size:12px;line-height:1.5;margin:18px 0 0}
 .sas .pied a{color:var(--muted)}
+.sas .champ{margin-bottom:14px}
+.sas label small{color:var(--faint);font-size:11.5px}
+.sas a.btn{display:block;text-align:center;padding:11px 14px;font-size:14.5px}
+/* le code à six chiffres se LIT : gros, espacé, centré */
+.sas input.code{font:600 22px "Bricolage Grotesque","Instrument Sans",sans-serif;
+  letter-spacing:.3em;text-align:center;min-height:52px}
+/* Sur téléphone : cibles à hauteur de doigt, et 16 px dans les champs — en dessous,
+   iOS zoome la page au focus (T26, même règle que l'espace). */
+@media (max-width:940px){
+  .sas input,.sas textarea{font-size:16px;min-height:48px}
+  .sas input.code{font-size:22px;min-height:54px}
+  .sas button{min-height:48px;font-size:15px}
+  .sas-carte{padding:26px 22px}
+}
 """
+
+
+def _page_sas(produit: str, titre: str, corps: str) -> str:
+    """La carte Nelyo centrée, logo en tête : ce qu'on voit AVANT d'être dans l'espace
+    (connexion, code) ou quand une action n'a pas pu se faire. Même feuille que le
+    portail d'aperçu — une seule « porte » visuelle pour tout le produit (T27)."""
+    nom = escape(produit)
+    return (
+        "<!DOCTYPE html>\n"
+        '<html lang="fr"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        '<meta name="robots" content="noindex, nofollow">'
+        f"<title>{escape(titre)} · {nom}</title>"
+        f"<style>{_STYLE_PORTAIL}</style></head><body>"
+        '<div class="sas"><div class="sas-carte">'
+        '<div class="sas-logo"><span class="logo-mark">'
+        '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" '
+        'stroke-linecap="round"><path d="M5 4v6a7 7 0 0 0 14 0V4"/>'
+        '<path d="M12 17v3"/></svg></span>'
+        f"<b>{nom}</b></div>"
+        + corps + "</div></div></body></html>")
 
 
 def portail_apercu(produit: str, contact: str = CONTACT_VITRINE,
@@ -2626,7 +2687,6 @@ _STYLE_FORMULAIRE = _STYLE_PORTAIL + """
 .sas textarea{width:100%;min-height:92px;border:1px solid var(--line);border-radius:9px;
   padding:10px 12px;background:var(--surface-2);color:var(--ink);resize:vertical;
   font:400 14px/1.5 "Instrument Sans",sans-serif}
-.sas .champ{margin-bottom:14px}
 .sas .coche{display:flex;align-items:flex-start;gap:9px;background:var(--cuivre-soft);
   border:1px solid var(--cuivre);border-radius:9px;padding:11px 13px;margin-bottom:16px}
 .sas .coche input{width:auto;min-height:0;margin:2px 0 0}
