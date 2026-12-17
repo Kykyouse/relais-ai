@@ -16,7 +16,7 @@ Le produit s'appelle **NELYO** et **il tourne en ligne** :
 <https://nelyo-api.onrender.com>, cron compris, sur une base de production séparée.
 Depuis le 21/09 **un artisan s'inscrit sans commit ni redéploiement** : sa config vit en
 base et s'édite dans `/admin`. La compréhension est au LLM sous contrat fermé, mesurée à
-**68/70** au banc d'extraction et **57/57** en éval réelle ×3 ; **123 tests** de
+**68/70** au banc d'extraction et **57/57** en éval réelle ×3 ; **124 tests** de
 non-régression. Il reste **un seul mur** : aucun numéro n'est joignable depuis la France.
 
 > ⚠️ **ÉTAT RÉEL DE LA PRODUCTION AU 29/10 : à vérifier avant de rien croire du
@@ -40,7 +40,7 @@ les évals LLM réelles (la clé API ne voyage pas) et `run_depot_pg` (Supabase)
 
 ```bash
 cd proto
-python run_scenario.py                              # 123 tests, ~3 s — sans clé NI BASE (R93)
+python run_scenario.py                              # 124 tests, ~3 s — sans clé NI BASE (R93)
 python run_extract_eval.py [--mock] [--only …]      # banc d'EXTRACTION : 68/70, p50 1131 ms
 python run_llm_eval.py [--mock] [--n 3]             # éval appelant-simulé (19 personas)
 python run_depot_pg.py [--migrer]                   # contrat du port contre Supabase
@@ -387,9 +387,16 @@ carte Nelyo (`_page_sas`, feuille du portail) ; `_page_app` n'a plus d'appelant 
 disparaît. Au passage, T16 lisait l'INTRODUCTION à la place du message d'erreur (même
 classe `raisons`, placée avant) : l'erreur a sa classe `refus`, et le verrou verrouille.
 
-**Pas touché, vu au passage.** Les pages du CLIENT (`/c/…`, lien SMS) restent dans
-l'ancien habillage, bouton vert compris — c'est le client de l'artisan, pas l'artisan,
-à trancher à part ; `/admin` aussi. Six onglets en bas dont « Facturation », qui est une
+**Fin de journée (T28) : un seul habillage.** Geoffrey : « aligne ». Les pages du
+client (`/c/…`) et `/admin` quittent la feuille d'avant-maquette. `_SOCLE_NELYO` remonte
+EN TÊTE de `pages.py` et toutes les feuilles en héritent ; `_STYLE` et `_STYLE_APP`
+disparaissent, et avec eux deux blocs de mode sombre écrits à la main (le socle le
+porte). La page du client garde le nom de SON artisan en tête et Nelyo en simple
+signature — pas de logo du produit au-dessus de l'artisan. Les noms de classes de
+l'admin n'ont pas bougé. Une maquette mobile partageable (canevas Design, six écrans)
+a été faite le même jour à partir du rendu réel.
+
+**Pas touché, vu au passage.** Six onglets en bas dont « Facturation », qui est une
 page à venir. Et le pool de connexions (R102, `cea863f`) n'est **toujours pas sur
 `main`** : `/sante` est sain ce 17/12, mais la prod tourne `c1acaf7`.
 

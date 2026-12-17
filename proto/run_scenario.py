@@ -7263,6 +7263,59 @@ def check_motifs_et_connexion() -> bool:
     return True
 
 
+def check_un_seul_habillage() -> bool:
+    """T28 : il n'y a plus qu'UN habillage — celui du produit — sur toutes les pages.
+
+    Jusqu'au 17/12 trois familles de pages vivaient sur une feuille d'avant la maquette
+    (fond gris, police système, bouton VERT) : la connexion (T27), les pages du lien
+    SMS que voit le CLIENT de l'artisan (`/c/…`), et l'administration. Le client
+    recevait donc un SMS signé Nelyo menant à une page qui ne ressemblait à rien de ce
+    que l'artisan lui avait montré. Geoffrey : « aligne ».
+
+    Les jetons (`--cuivre`, polices) viennent du SOCLE, donc le mode sombre aussi : les
+    deux anciennes feuilles portaient chacune leur bloc sombre écrit à la main.
+
+    Verrou textuel, comme R99/R100 : l'ancienne palette ne doit plus exister NULLE PART
+    dans `pages.py`, et chaque page doit porter le socle.
+    """
+    import pathlib as _pl
+    from relais_proto import pages as _pages
+
+    source = _pl.Path(_pages.__file__).read_text(encoding="utf-8")
+    for reste in ("#1a6b3c", "#14512e", "#f6f7f9", "_STYLE_APP"):
+        if reste in source:
+            print(f"   `pages.py` porte encore l'ancien habillage ({reste})")
+            return False
+
+    rendues = {
+        "proposition (client)": _pages.proposition("Nelyo", "Dupont Chauffage", "Julien",
+                                                   "jeudi 17 h – 19 h", "/c/x"),
+        "confirmée (client)": _pages.confirmee("Nelyo", "Dupont Chauffage", "Julien",
+                                               "jeudi 17 h – 19 h"),
+        "lien invalide (client)": _pages.lien_invalide("Nelyo"),
+        "créneau périmé (client)": _pages.creneau_perime("Nelyo", "Julien"),
+        "admin — connexion": _pages.admin_connexion("Nelyo"),
+        "admin — artisans": _pages.admin_artisans("Nelyo", "geoffrey", []),
+    }
+    for nom, page in rendues.items():
+        for marque in ("--cuivre:", "Instrument Sans", 'name="viewport"',
+                       'content="noindex, nofollow"'):
+            if marque not in page:
+                print(f"   « {nom} » : {marque!r} absent")
+                return False
+
+    # Le client ne connaît que son artisan : la page porte SON nom en tête, et le
+    # produit n'apparaît qu'en signature — jamais en logo au-dessus de l'artisan.
+    client = rendues["proposition (client)"]
+    if 'class="logo-mark"' in client or 'class="marque"' not in client:
+        print("   la page du client met le produit devant l'artisan")
+        return False
+    if "Ça me convient" not in client or 'action="/c/x"' not in client:
+        print("   la page du client a perdu son bouton de validation")
+        return False
+    return True
+
+
 def check_selecteurs_non_scopes() -> bool:
     """R100 : aucune règle de la feuille de l'espace artisan ne vise un élément nu
     que le gabarit emploie PLUSIEURS fois dans des rôles différents.
@@ -14936,6 +14989,14 @@ def run() -> int:
     if check_motifs_et_connexion():
         print("   → une prestation se lit en français sur tous les écrans, et la "
               "connexion porte l'habillage du produit : ✅ PASS")
+    else:
+        print("   → ❌ FAIL")
+        echecs += 1
+
+    print(f"\n──── T28_un_seul_habillage ────")
+    if check_un_seul_habillage():
+        print("   → pages du client et administration portent le socle du produit ; "
+              "l'ancienne palette n'existe plus : ✅ PASS")
     else:
         print("   → ❌ FAIL")
         echecs += 1

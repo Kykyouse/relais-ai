@@ -20,7 +20,7 @@ Cible V1 : plombiers/chauffagistes FR. Solo dev : Geoffrey (binôme Claude) ; ma
 ```bash
 cd proto
 pip install -r requirements.txt     # anthropic, python-dotenv (inutiles en mock)
-python run_scenario.py              # suite de non-régression (mock, sans clé, ~3 s) — 123 tests
+python run_scenario.py              # suite de non-régression (mock, sans clé, ~3 s) — 124 tests
                                     # « sans BASE » est désormais VÉRIFIÉ, pas promis (R93) :
                                     # la suite importait `serveur.py` — le câblage de prod,
                                     # qui ouvre une connexion Postgres à l'import — et
@@ -230,7 +230,10 @@ sont devenus des MODÈLES ; deux implémentations, `Registre` (liste, pour les t
 `confirmation.py` jetons du lien de validation client (empreinte seule en base) ·
 `envoi.py` plage de silence + réessais + port fournisseur (aucun câblé : `EnvoyeurJournal`) ·
 `pages.py` pages HTML (client + boîte de validation artisan + espace artisan + **site
-vitrine**, sans JS ni ressource externe). Depuis le 29/10 le style est en TROIS morceaux :
+vitrine**, sans JS ni ressource externe). Depuis le 17/12 il n'y a plus qu'UN habillage :
+`_SOCLE_NELYO` est défini EN TÊTE du fichier et TOUTES les feuilles en héritent — pages du
+client (`_STYLE_CLIENT`, sans logo : le client ne connaît que son artisan), connexion
+(`_page_sas`), administration (T27/T28). Depuis le 29/10 le style est en TROIS morceaux :
 `_SOCLE_NELYO` (jetons, polices, reset, boutons, avatar, bulles) que `_STYLE_NELYO`
 (espace) et `_STYLE_VITRINE` (page publique) prolongent — **une feuille par audience
 aurait dérivé en silence**, personne ne regardant les deux pages côte à côte.

@@ -15,31 +15,103 @@ from __future__ import annotations
 from html import escape
 from urllib.parse import urlencode
 
-# Mobile-first et sobre. Cible de frappe généreuse (48 px minimum) : l'artisan comme son
-# client tapent parfois avec les doigts mouillés, sur un écran fissuré.
-_STYLE = """
-:root { color-scheme: light dark; }
-* { box-sizing: border-box; }
-body { margin: 0; padding: 24px 20px; font: 17px/1.5 -apple-system, BlinkMacSystemFont,
-  "Segoe UI", Roboto, sans-serif; background: #f6f7f9; color: #14181f; }
-main { max-width: 30rem; margin: 0 auto; background: #fff; border-radius: 14px;
-  padding: 28px 22px; box-shadow: 0 1px 3px rgba(0,0,0,.09); }
-h1 { font-size: 1.3rem; margin: 0 0 6px; }
-.entreprise { color: #5b6472; font-size: .95rem; margin: 0 0 22px; }
-.creneau { font-size: 1.35rem; font-weight: 650; margin: 0 0 4px; }
-.jour { color: #5b6472; margin: 0 0 26px; }
-button { width: 100%; min-height: 52px; font-size: 1.05rem; font-weight: 600;
-  border: 0; border-radius: 10px; background: #1a6b3c; color: #fff; cursor: pointer; }
-button:active { background: #14512e; }
-.apres { font-size: .92rem; color: #5b6472; margin: 20px 0 0; }
-.ok { font-size: 2.4rem; line-height: 1; margin: 0 0 10px; }
-.marque { margin: 26px 0 0; text-align: center; font-size: .8rem; color: #9aa4b2;
-  letter-spacing: .08em; text-transform: uppercase; }
-@media (prefers-color-scheme: dark) {
-  body { background: #14181f; color: #e8eaed; }
-  main { background: #1d232c; box-shadow: none; }
-  .entreprise, .jour, .apres { color: #9aa4b2; }
+# ══════════════════════════════════════════ LE SOCLE — défini ici, expliqué plus bas
+#
+# Jetons, polices, reset et composants communs. Il vit EN TÊTE depuis T28 parce que
+# toutes les feuilles en héritent, y compris celles des pages du client et de
+# l'administration, écrites avant l'espace artisan. Le POURQUOI du socle est resté à sa
+# place d'origine, au-dessus de `_STYLE_NELYO`.
+_SOCLE_NELYO = """
+@font-face{font-family:'Instrument Sans';font-style:normal;font-weight:400 600;
+  font-display:swap;src:url(/static/polices/instrument-sans.woff2) format('woff2')}
+@font-face{font-family:'Bricolage Grotesque';font-style:normal;font-weight:500 700;
+  font-display:swap;src:url(/static/polices/bricolage-grotesque.woff2) format('woff2')}
+:root{
+  --marine:#1E3D5C; --marine-deep:#16304A; --marine-soft:#E8EFF5;
+  --cuivre:#C06B45; --cuivre-deep:#A85837; --cuivre-soft:#F7E9E1;
+  --paper:#F3F5F6; --surface:#FFFFFF; --surface-2:#F8FAFB;
+  --ink:#1E2A33; --muted:#5C6B77; --faint:#8B99A4; --line:#DFE6EA;
+  --ok:#2E7D4F; --ok-bg:#E3F0E8; --warn:#A66A12; --warn-bg:#F8EEDC;
+  --crit:#C24A3F; --crit-bg:#F8E6E3;
+  --sidebar:#16304A; --sidebar-ink:#C7D6E4; --sidebar-active:#FFFFFF;
+  --shadow:0 1px 2px rgba(22,48,74,.06),0 4px 16px rgba(22,48,74,.07);
+  --r:10px;
 }
+@media (prefers-color-scheme: dark){
+  :root{
+    --marine:#7FA8CC; --marine-deep:#0F2438; --marine-soft:#1D2E3F;
+    --cuivre:#D07E55; --cuivre-deep:#E08B60; --cuivre-soft:#3A2A21;
+    --paper:#10161C; --surface:#18212A; --surface-2:#1D2833;
+    --ink:#E8EDF1; --muted:#9AAAB6; --faint:#6E7E8A; --line:#2A3641;
+    --ok:#5CB483; --ok-bg:#1C3227; --warn:#D9A24A; --warn-bg:#372B16;
+    --crit:#E07A6E; --crit-bg:#3A211E;
+    --sidebar:#0F1B28; --sidebar-ink:#8FA5B8; --sidebar-active:#FFFFFF;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 4px 16px rgba(0,0,0,.25);
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font:400 14.5px/1.5 "Instrument Sans",system-ui,-apple-system,sans-serif}
+h1,h2,h3,.num{font-family:"Bricolage Grotesque","Instrument Sans",system-ui,sans-serif}
+.num{font-variant-numeric:tabular-nums}
+a{color:var(--marine)}
+/* UN LIBELLÉ EST AU-DESSUS DE SON CHAMP, PAR DÉFAUT ET PARTOUT (R103, étendu le 29/10).
+   La première version de R103 exigeait que toute règle visant un `label` déclare son
+   `display` — ce qui ne dit rien des labels qu'AUCUNE règle ne couvre. L'écran « Mon
+   compte » en a fait la démonstration le jour même : ses libellés, sans règle, sont
+   repartis en `inline` et se sont placés à côté de leurs champs selon la largeur
+   disponible. Le défaut ne vient donc pas d'une règle fautive mais d'une règle ABSENTE,
+   et il ne se corrige pas écran par écran. */
+label{display:block}
+/* ---------- composants portés par l'espace ET la vitrine ---------- */
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);
+  border-radius:8px;padding:8px 14px;font:600 13px "Instrument Sans",sans-serif;
+  cursor:pointer;text-decoration:none;display:inline-block}
+.btn:hover{background:var(--surface-2)}
+.btn-cu{background:var(--cuivre);border-color:var(--cuivre);color:#fff}
+.btn-cu:hover{background:var(--cuivre-deep);border-color:var(--cuivre-deep)}
+.btn-ghost-crit{color:var(--crit)}
+.eyebrow{font-size:11px;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--faint);font-weight:600}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--cuivre-soft);
+  color:var(--cuivre);display:grid;place-items:center;font-weight:600;font-size:13px;
+  flex:0 0 34px}
+.logo-mark{width:32px;height:32px;border-radius:9px;background:var(--cuivre);
+  display:grid;place-items:center;flex:0 0 32px}
+.logo-mark svg{width:18px;height:18px}
+.bulle{max-width:520px;padding:8px 13px;border-radius:12px;font-size:13px;
+  line-height:1.45}
+.b-ia{background:var(--marine-soft);color:var(--ink);border-top-left-radius:3px;
+  align-self:flex-start}
+.b-cl{background:var(--surface);border:1px solid var(--line);
+  border-top-right-radius:3px;align-self:flex-end}
+.bulle .who{display:block;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--faint);margin-bottom:2px;font-weight:600}
+"""
+
+# LES PAGES DU CLIENT DE L'ARTISAN (lien SMS). Mobile d'abord, cible de frappe
+# généreuse : le client tape parfois d'une main, dans la rue. Elles portent les jetons
+# du produit (T28) mais PAS son logo : le client ne connaît que son artisan, dont le nom
+# est en tête ; Nelyo signe en pied.
+_STYLE_CLIENT = _SOCLE_NELYO + """
+body{min-height:100vh;display:grid;place-items:center;padding:24px 16px;font-size:16px}
+main{background:var(--surface);border:1px solid var(--line);border-radius:14px;
+  box-shadow:var(--shadow);padding:30px 26px;width:100%;max-width:400px}
+h1{font-size:20px;margin:0 0 4px}
+.entreprise{color:var(--muted);font-size:14px;margin:0 0 22px}
+.creneau{font:700 22px/1.25 "Bricolage Grotesque","Instrument Sans",sans-serif;
+  margin:0 0 4px}
+.jour{color:var(--muted);font-size:14.5px;margin:0 0 24px}
+button{width:100%;min-height:52px;border:0;border-radius:10px;background:var(--cuivre);
+  color:#fff;font:600 16px "Instrument Sans",sans-serif;cursor:pointer}
+button:active{background:var(--cuivre-deep)}
+.apres{font-size:14px;line-height:1.55;color:var(--muted);margin:20px 0 0}
+.apres strong{color:var(--ink)}
+.ok{width:46px;height:46px;border-radius:50%;background:var(--ok-bg);color:var(--ok);
+  display:grid;place-items:center;font-size:24px;font-weight:700;line-height:1;
+  margin:0 0 14px}
+.marque{margin:26px 0 0;text-align:center;font-size:11px;color:var(--faint);
+  letter-spacing:.08em;text-transform:uppercase;font-weight:600}
 """
 
 
@@ -57,7 +129,7 @@ def _page(produit: str, titre: str, corps: str) -> str:
         # une page de confirmation n'a rien à faire dans un index de moteur de recherche
         '<meta name="robots" content="noindex, nofollow">'
         f"<title>{escape(titre)} · {escape(produit)}</title>"
-        f"<style>{_STYLE}</style></head>"
+        f"<style>{_STYLE_CLIENT}</style></head>"
         f'<body><main>{corps}<p class="marque">{escape(produit)}</p></main></body></html>'
     )
 
@@ -86,7 +158,7 @@ def confirmee(produit: str, entreprise: str, prenom: str, creneau_label: str) ->
     return _page(
         produit,
         f"Rendez-vous confirmé — {entreprise}",
-        f'<p class="ok">✅</p><h1>C\'est confirmé</h1>'
+        f'<p class="ok">✓</p><h1>C\'est confirmé</h1>'
         f'<p class="entreprise">{escape(entreprise)}</p>'
         f'<p class="creneau">{escape(creneau_label)}</p>'
         f'<p class="apres">{escape(prenom)} a été prévenu. Vous n\'avez plus rien à '
@@ -120,56 +192,6 @@ def creneau_perime(produit: str, prenom: str) -> str:
 
 
 # --------------------------------------------------------------- côté artisan
-_STYLE_APP = _STYLE + """
-main { max-width: 34rem; }
-.rdv { border: 1px solid #e2e5ea; border-radius: 12px; padding: 16px; margin: 0 0 14px; }
-.score { display: inline-block; font-weight: 700; font-size: .85rem; padding: 3px 9px;
-  border-radius: 999px; background: #eef1f5; color: #3c454a; margin-bottom: 8px; }
-.urgent { background: #fde8e4; color: #98261a; }
-.raisons { color: #5b6472; font-size: .92rem; margin: 0 0 12px; }
-.actions { display: flex; gap: 10px; }
-.actions form { flex: 1; }
-button.refus { background: #fff; color: #98261a; border: 1px solid #e2b5ae; }
-details { margin-top: 12px; }
-summary { cursor: pointer; color: #5b6472; font-size: .92rem; min-height: 32px; }
-label { display: block; font-size: .88rem; color: #5b6472; margin: 10px 0 4px; }
-input { width: 100%; min-height: 46px; font-size: 1rem; padding: 0 10px;
-  border: 1px solid #cfd5de; border-radius: 8px; background: #fff; color: #14181f; }
-.vide { color: #5b6472; }
-.support { background: #e7eefb; color: #1c3f7a; border-radius: 8px;
-  padding: 12px 14px; margin: 0 0 18px; font-size: .94rem; line-height: 1.6; }
-.support form { display: inline; }
-.support button { width: auto; min-height: 34px; font-size: .88rem; padding: 0 12px;
-  background: #fff; color: #1c3f7a; border: 1px solid #b6c8e8; margin-left: 6px; }
-.rdv.perime { opacity: .72; border-style: dashed; }
-.perdu { color: #98261a; font-size: .92rem; margin: 0; }
-a { color: #1a6b3c; }
-/* --- page « Mes appels » --- */
-.quand { color: #5b6472; font-size: .85rem; margin: 0 0 6px; }
-.cat { display: inline-block; font-size: .85rem; font-weight: 600; padding: 3px 9px;
-  border-radius: 999px; background: #eef1f5; color: #3c454a; margin-bottom: 8px; }
-.cat.ok { background: #e3f2e8; color: #1a6b3c; }
-.cat.action { background: #fdf3df; color: #7a5510; }
-.cat.urgent { background: #fde8e4; color: #98261a; }
-.filtres { font-size: .92rem; margin: 0 0 16px; line-height: 1.9; }
-/* Le lien de rappel est la seule ACTION de la page : taille de cible tactile pleine. */
-.rappel a { display: inline-block; min-height: 44px; line-height: 44px; font-weight: 600; }
-.dit-agent, .dit-client { margin: 6px 0; font-size: .92rem; }
-.dit-agent { color: #5b6472; }
-.dit-client { color: #14181f; }
-@media (prefers-color-scheme: dark) {
-  .support { background: #1c2a40; color: #a8c4ee; }
-  .support button { background: #1d232c; color: #a8c4ee; border-color: #35496b; }
-  .rdv { border-color: #2c3542; } .score { background: #2c3542; color: #c8d0da; }
-  input { background: #14181f; color: #e8eaed; border-color: #2c3542; }
-  button.refus { background: #1d232c; border-color: #5a3a34; color: #f0a99f; }
-  .cat { background: #2c3542; color: #c8d0da; }
-  .cat.ok { background: #1c3a28; color: #8fd0a8; }
-  .cat.action { background: #3a3322; color: #e0c07a; }
-  .cat.urgent { background: #3d2320; color: #f0a99f; }
-  .dit-client { color: #e8eaed; }
-}
-"""
 
 
 # CE QUE L'ARTISAN LIT À LA PLACE D'UNE CLÉ DE PRESTATION (T27). La config et le
@@ -299,37 +321,57 @@ def saisie_code(produit: str, telephone: str, erreur: str = "") -> str:
 
 
 # ------------------------------------------------------------------ côté admin
-_STYLE_ADMIN = _STYLE_APP + """
-main { max-width: 52rem; }
-table { width: 100%; border-collapse: collapse; margin: 0 0 18px; }
-th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid #e2e5ea;
-  font-size: .94rem; vertical-align: top; }
-th { color: #5b6472; font-weight: 600; font-size: .85rem; }
-td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
-textarea { width: 100%; min-height: 24rem; font-family: ui-monospace, Menlo, Consolas,
-  monospace; font-size: .86rem; line-height: 1.45; padding: 10px;
-  border: 1px solid #cfd5de; border-radius: 8px; background: #fff; color: #14181f; }
-select { width: 100%; min-height: 46px; font-size: 1rem; padding: 0 10px;
-  border: 1px solid #cfd5de; border-radius: 8px; background: #fff; color: #14181f; }
-.erreurs { background: #fde8e4; color: #98261a; border-radius: 8px; padding: 12px 14px;
-  margin: 0 0 16px; }
-.erreurs ul { margin: 6px 0 0; padding-left: 20px; }
-.secret { background: #fdf3df; color: #7a5510; border-radius: 8px; padding: 12px 14px;
-  margin: 0 0 16px; font-family: ui-monospace, Menlo, Consolas, monospace;
-  word-break: break-all; }
-.inactif { opacity: .55; }
-.barre { display: flex; gap: 14px; align-items: baseline; margin: 0 0 18px; }
-.barre h1 { margin: 0; }
-.barre .pousse { margin-left: auto; }
-form.enligne { display: inline; }
-button.discret { background: #fff; color: #3c454a; border: 1px solid #cfd5de;
-  min-height: 36px; font-size: .9rem; padding: 0 12px; width: auto; }
-@media (prefers-color-scheme: dark) {
-  th, td { border-color: #2c3542; }
-  textarea, select { background: #14181f; color: #e8eaed; border-color: #2c3542; }
-  .erreurs { background: #3d2320; color: #f0a99f; }
-  .secret { background: #3a3322; color: #e0c07a; }
-  button.discret { background: #1d232c; color: #c8d0da; border-color: #2c3542; }
+# L'administration sur le socle du produit (T28). Les NOMS de classes n'ont pas bougé —
+# `erreurs`, `secret`, `barre`, `discret` — seule la feuille change : c'est un écran
+# d'exploitation, sobre, mais plus un écran d'un autre produit.
+_STYLE_ADMIN = _SOCLE_NELYO + """
+body{padding:24px 20px}
+main{max-width:60rem;margin:0 auto;background:var(--surface);border:1px solid var(--line);
+  border-radius:14px;box-shadow:var(--shadow);padding:28px 26px}
+/* la porte d'entrée est une carte étroite, comme celle de l'artisan */
+main:has(form[action="/admin/connexion"]){max-width:400px;margin-top:10vh}
+h1{font-size:22px;margin:0 0 6px}
+label{font-size:12.5px;color:var(--muted);margin:14px 0 5px}
+input,select,textarea{width:100%;border:1px solid var(--line);border-radius:9px;
+  background:var(--surface-2);color:var(--ink);
+  font:500 14.5px "Instrument Sans",sans-serif}
+input,select{min-height:42px;padding:0 12px}
+input[readonly]{color:var(--muted)}
+textarea{min-height:24rem;padding:10px 12px;
+  font:400 13px/1.45 ui-monospace,Menlo,Consolas,monospace}
+button{width:100%;min-height:44px;border:0;border-radius:9px;background:var(--cuivre);
+  color:#fff;font:600 14.5px "Instrument Sans",sans-serif;cursor:pointer}
+button:hover{background:var(--cuivre-deep)}
+button.discret{width:auto;min-height:34px;padding:0 12px;font-size:13px;white-space:nowrap;
+  background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+button.discret:hover{background:var(--surface-2)}
+table{width:100%;border-collapse:collapse;margin:0 0 18px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);
+  font-size:13.5px;vertical-align:top}
+th{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--faint);
+  font-weight:600}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.raisons{color:var(--muted);font-size:13px}
+p.raisons{margin:0 0 12px}
+.vide{color:var(--muted)}
+.apres{font-size:13.5px;color:var(--muted);margin:18px 0 0}
+.erreurs{background:var(--crit-bg);color:var(--crit);border-radius:9px;
+  padding:12px 14px;margin:0 0 16px;font-size:13.5px}
+.erreurs ul{margin:6px 0 0;padding-left:20px}
+.secret{background:var(--warn-bg);color:var(--warn);border-radius:9px;padding:12px 14px;
+  margin:0 0 16px;font:400 13px/1.5 ui-monospace,Menlo,Consolas,monospace;
+  word-break:break-all}
+.inactif{opacity:.55}
+.barre{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:0 0 18px}
+.barre h1{margin:0}
+.barre .pousse{margin-left:auto}
+form.enligne{display:inline}
+.marque{margin:26px 0 0;text-align:center;font-size:11px;color:var(--faint);
+  letter-spacing:.08em;text-transform:uppercase;font-weight:600}
+@media (max-width:700px){
+  body{padding:14px 10px}
+  main{padding:22px 16px;overflow-x:auto}
+  input,select,textarea{font-size:16px}
 }
 """
 
@@ -523,73 +565,8 @@ def admin_artisan(produit: str, artisan: dict, config_json: str,
 # prospect et un client ne regardent jamais les deux pages côte à côte. C'est la même
 # leçon que T17 (« l'écran MONTRE ce que la machine dit, il n'en garde pas une copie »),
 # appliquée au style plutôt qu'au texte.
-_SOCLE_NELYO = """
-@font-face{font-family:'Instrument Sans';font-style:normal;font-weight:400 600;
-  font-display:swap;src:url(/static/polices/instrument-sans.woff2) format('woff2')}
-@font-face{font-family:'Bricolage Grotesque';font-style:normal;font-weight:500 700;
-  font-display:swap;src:url(/static/polices/bricolage-grotesque.woff2) format('woff2')}
-:root{
-  --marine:#1E3D5C; --marine-deep:#16304A; --marine-soft:#E8EFF5;
-  --cuivre:#C06B45; --cuivre-deep:#A85837; --cuivre-soft:#F7E9E1;
-  --paper:#F3F5F6; --surface:#FFFFFF; --surface-2:#F8FAFB;
-  --ink:#1E2A33; --muted:#5C6B77; --faint:#8B99A4; --line:#DFE6EA;
-  --ok:#2E7D4F; --ok-bg:#E3F0E8; --warn:#A66A12; --warn-bg:#F8EEDC;
-  --crit:#C24A3F; --crit-bg:#F8E6E3;
-  --sidebar:#16304A; --sidebar-ink:#C7D6E4; --sidebar-active:#FFFFFF;
-  --shadow:0 1px 2px rgba(22,48,74,.06),0 4px 16px rgba(22,48,74,.07);
-  --r:10px;
-}
-@media (prefers-color-scheme: dark){
-  :root{
-    --marine:#7FA8CC; --marine-deep:#0F2438; --marine-soft:#1D2E3F;
-    --cuivre:#D07E55; --cuivre-deep:#E08B60; --cuivre-soft:#3A2A21;
-    --paper:#10161C; --surface:#18212A; --surface-2:#1D2833;
-    --ink:#E8EDF1; --muted:#9AAAB6; --faint:#6E7E8A; --line:#2A3641;
-    --ok:#5CB483; --ok-bg:#1C3227; --warn:#D9A24A; --warn-bg:#372B16;
-    --crit:#E07A6E; --crit-bg:#3A211E;
-    --sidebar:#0F1B28; --sidebar-ink:#8FA5B8; --sidebar-active:#FFFFFF;
-    --shadow:0 1px 2px rgba(0,0,0,.3),0 4px 16px rgba(0,0,0,.25);
-  }
-}
-*{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);
-  font:400 14.5px/1.5 "Instrument Sans",system-ui,-apple-system,sans-serif}
-h1,h2,h3,.num{font-family:"Bricolage Grotesque","Instrument Sans",system-ui,sans-serif}
-.num{font-variant-numeric:tabular-nums}
-a{color:var(--marine)}
-/* UN LIBELLÉ EST AU-DESSUS DE SON CHAMP, PAR DÉFAUT ET PARTOUT (R103, étendu le 29/10).
-   La première version de R103 exigeait que toute règle visant un `label` déclare son
-   `display` — ce qui ne dit rien des labels qu'AUCUNE règle ne couvre. L'écran « Mon
-   compte » en a fait la démonstration le jour même : ses libellés, sans règle, sont
-   repartis en `inline` et se sont placés à côté de leurs champs selon la largeur
-   disponible. Le défaut ne vient donc pas d'une règle fautive mais d'une règle ABSENTE,
-   et il ne se corrige pas écran par écran. */
-label{display:block}
-/* ---------- composants portés par l'espace ET la vitrine ---------- */
-.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);
-  border-radius:8px;padding:8px 14px;font:600 13px "Instrument Sans",sans-serif;
-  cursor:pointer;text-decoration:none;display:inline-block}
-.btn:hover{background:var(--surface-2)}
-.btn-cu{background:var(--cuivre);border-color:var(--cuivre);color:#fff}
-.btn-cu:hover{background:var(--cuivre-deep);border-color:var(--cuivre-deep)}
-.btn-ghost-crit{color:var(--crit)}
-.eyebrow{font-size:11px;letter-spacing:.08em;text-transform:uppercase;
-  color:var(--faint);font-weight:600}
-.avatar{width:34px;height:34px;border-radius:50%;background:var(--cuivre-soft);
-  color:var(--cuivre);display:grid;place-items:center;font-weight:600;font-size:13px;
-  flex:0 0 34px}
-.logo-mark{width:32px;height:32px;border-radius:9px;background:var(--cuivre);
-  display:grid;place-items:center;flex:0 0 32px}
-.logo-mark svg{width:18px;height:18px}
-.bulle{max-width:520px;padding:8px 13px;border-radius:12px;font-size:13px;
-  line-height:1.45}
-.b-ia{background:var(--marine-soft);color:var(--ink);border-top-left-radius:3px;
-  align-self:flex-start}
-.b-cl{background:var(--surface);border:1px solid var(--line);
-  border-top-right-radius:3px;align-self:flex-end}
-.bulle .who{display:block;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;
-  color:var(--faint);margin-bottom:2px;font-weight:600}
-"""
+# (`_SOCLE_NELYO` est défini EN TÊTE de fichier depuis T28 : les pages du client et
+# l'administration en héritent aussi, et elles sont écrites avant ce point.)
 
 # L'espace artisan : tout ce qui n'a de sens qu'une fois connecté.
 _STYLE_NELYO = _SOCLE_NELYO + """
