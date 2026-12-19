@@ -37,7 +37,11 @@ _SOCLE_NELYO = """
   --shadow:0 1px 2px rgba(22,48,74,.06),0 4px 16px rgba(22,48,74,.07);
   --r:10px;
 }
-@media (prefers-color-scheme: dark){
+/* PAS DE MODE SOMBRE SUR TÉLÉPHONE (T30, retour d'Adélan le 19/12). Il ne s'applique
+   qu'au-dessus de 940 px — le seuil où l'espace quitte sa mise en page de téléphone.
+   Posé dans le SOCLE et non dans une feuille : la connexion et l'espace changeraient
+   de teinte l'une après l'autre si une seule des deux le portait. */
+@media (prefers-color-scheme: dark) and (min-width:941px){
   :root{
     --marine:#7FA8CC; --marine-deep:#0F2438; --marine-soft:#1D2E3F;
     --cuivre:#D07E55; --cuivre-deep:#E08B60; --cuivre-soft:#3A2A21;
@@ -650,6 +654,10 @@ _STYLE_NELYO = _SOCLE_NELYO + """
 input,select,button,textarea{font-family:inherit}
 a.avatar{text-decoration:none}
 .sortie{display:none}
+/* LA CLOCHE N'EXISTE QUE SUR TÉLÉPHONE (T30) : elle y REMPLACE la carte « Activité
+   récente » de l'accueil. Masquée par défaut, sinon le grand écran afficherait
+   l'activité deux fois. */
+.cloche{display:none}
 /* ---------- accueil ---------- */
 .hello h1{font-size:24px;margin:0 0 2px;text-wrap:balance}
 .hello p{margin:0;color:var(--muted)}
@@ -731,7 +739,7 @@ details.horaire input{width:100%;min-height:38px;border:1px solid var(--line);
    declaree une seule fois. L'axe vertical est le TEMPS — un RDV de 17 h tombe sous
    celui de 8 h, et sa hauteur dit sa duree. Avant, la semaine etait six LISTES cote a
    cote et rien n'etait aligne : « illisible », et c'etait exact. */
-.grille{--pas:28px;display:grid;grid-template-columns:46px repeat(6,1fr);gap:8px;
+.grille{--pas:28px;display:grid;grid-template-columns:46px repeat(7,1fr);gap:6px;
   align-items:start}
 .gjour{background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
 .gouttiere{background:none;border:0}
@@ -740,6 +748,11 @@ details.horaire input{width:100%;min-height:38px;border:1px solid var(--line);
   min-height:46px}
 .gouttiere .gh{border-bottom:0}
 .gh span{color:var(--faint);font-weight:400;display:block;font-size:11.5px}
+/* EN GRILLE, « aujourd'hui » EST LE CADRE CUIVRE, pas un mot (T30). À sept colonnes
+   le mot passait sur trois lignes : l'en-tête du jour grandissait, et ses heures
+   n'étaient plus en face de celles des autres jours. En liste (téléphone), où il
+   n'y a pas de colonne à tenir, le mot revient. */
+.gh .auj{display:none;font-style:normal}
 .pistes{display:grid;grid-template-columns:repeat(var(--pistes,1),minmax(0,1fr));
   grid-template-rows:repeat(var(--rangees,24),var(--pas));gap:0 2px;padding:0 2px 2px;
   position:relative;
@@ -788,8 +801,12 @@ details.horaire input{width:100%;min-height:38px;border:1px solid var(--line);
 .evt time{display:block;font-size:11px;font-weight:600;opacity:.75;
   font-variant-numeric:tabular-nums}
 .evt b{font-size:12.5px}
-.e-ok{background:var(--marine-soft);color:var(--ink)}
-.e-wait{background:var(--cuivre-soft);border:1px dashed var(--cuivre);color:var(--ink)}
+/* LE CODE COULEUR CONVENU (T30) : vert = validé, bleu = en attente de validation,
+   rouge = urgence. L'urgence est une classe EN PLUS du statut, déclarée APRÈS lui :
+   elle prend la couleur et laisse le trait — plein = validé, pointillé = en attente. */
+.e-ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ink)}
+.e-wait{background:var(--marine-soft);border:1px dashed var(--marine);color:var(--ink)}
+.e-urg{background:var(--crit-bg);border-color:var(--crit)}
 .e-perso{background:var(--surface-2);border:1px solid var(--line);color:var(--ink)}
 .e-off{background:repeating-linear-gradient(45deg,var(--surface-2),
   var(--surface-2) 6px,var(--line) 6px,var(--line) 7px);color:var(--muted)}
@@ -885,14 +902,16 @@ details.horaire input{width:100%;min-height:38px;border:1px solid var(--line);
   .gjour{margin-bottom:8px}
   .gh{min-height:0;display:flex;gap:8px;align-items:baseline;padding:10px 12px}
   .gh span{display:inline}
+  .gh .auj{display:inline}
   .gjour:has(.rien){display:flex;align-items:center;justify-content:space-between}
   .gjour:has(.rien) .gh{border-bottom:0}
   .gjour:has(.rien) .pistes{display:none}
   /* ◀ semaine ▶ sur UNE ligne ; « Aujourd'hui » et la légende sur la suivante */
   .filters .chip{flex:1;justify-content:center;white-space:nowrap}
-  .legend{flex:1 1 0;min-width:0;gap:4px 12px;font-size:11.5px;
-    justify-content:flex-end}
+  /* la légende a sa propre ligne depuis qu'elle a quatre entrées (T30) */
+  .legend{flex:1 0 100%;margin-left:0;gap:4px 12px;font-size:11.5px}
   .ajout{grid-template-columns:1fr 1fr}
+  .ajout>div{min-width:0}
   .ajout .btn{width:100%}
 }
 .numline{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
@@ -912,9 +931,12 @@ details.horaire input{width:100%;min-height:38px;border:1px solid var(--line);
 .mobilebar{display:none}
 @media (max-width:940px){
   .side{display:none}
-  .topbar{padding:12px 16px}
-  .content{padding:16px 16px 90px}
-  .support{padding:10px 16px}
+  /* LA PLACE DU RAIL (T30). Sur `body` et non sur `.main` : le bandeau du mode
+     support vit HORS de `.app`, et passerait sous le rail. */
+  body{padding-left:54px}
+  .topbar{padding:12px 14px}
+  .content{padding:16px 14px 48px}
+  .support{padding:10px 14px}
   .g4,.g3{grid-template-columns:repeat(2,1fr)}
   .g2{grid-template-columns:1fr}
   .grid{gap:10px}
@@ -965,18 +987,47 @@ details.horaire input{width:100%;min-height:38px;border:1px solid var(--line);
   .periode .btn{grid-column:1/-1}
   .sortie{display:block}
   .sortie .btn{width:100%}
-  .mobilebar{display:flex;position:fixed;bottom:0;left:0;right:0;
-    background:var(--surface);border-top:1px solid var(--line);z-index:20;
-    justify-content:space-around;
-    padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
+  /* LA NAVIGATION EST UN RAIL SUR LE CÔTÉ, plus une barre en bas (T30, retour
+     d'Adélan le 19/12). Des icônes seules : six libellés ne tiennent pas dans 54 px,
+     et le titre de l'écran est déjà dans la barre du haut. Le libellé reste dans le
+     balisage (`.lib`) pour un lecteur d'écran. Aux couleurs de la barre latérale du
+     grand écran : c'est le même objet, replié. */
+  .mobilebar{display:flex;flex-direction:column;position:fixed;top:0;bottom:0;left:0;
+    width:54px;background:var(--sidebar);z-index:20;align-items:center;gap:6px;
+    overflow-y:auto;
+    padding:calc(12px + env(safe-area-inset-top,0px)) 0
+      calc(12px + env(safe-area-inset-bottom,0px))}
   /* `.onglet` et non `a` : la couleur d'un lien ne doit pas dépendre du bloc où il est
      posé (R101). Le jour où un `.btn` entre dans cette barre, il garderait la sienne. */
-  .mobilebar .onglet{border:0;background:none;color:var(--faint);
-    font:500 10px "Instrument Sans";display:flex;flex-direction:column;
-    align-items:center;gap:3px;padding:4px 2px;text-decoration:none;
-    flex:1 1 0;min-width:0}
-  .mobilebar .onglet.on{color:var(--cuivre)}
-  .mobilebar svg{width:19px;height:19px}
+  .mobilebar .onglet{position:relative;width:42px;height:42px;flex:0 0 42px;
+    border-radius:10px;display:grid;place-items:center;color:var(--sidebar-ink);
+    text-decoration:none}
+  .mobilebar .onglet.on{background:rgba(255,255,255,.14);color:var(--sidebar-active)}
+  .mobilebar svg{width:21px;height:21px}
+  .mobilebar .lib{position:absolute;width:1px;height:1px;overflow:hidden;
+    clip-path:inset(50%);white-space:nowrap}
+  /* le point « il y a quelque chose à valider », visible depuis tous les écrans */
+  .mobilebar .pt{position:absolute;top:7px;right:7px;width:8px;height:8px;
+    border-radius:50%;background:var(--cuivre)}
+  /* LA CLOCHE : l'activité récente quitte la page pour un panneau qu'on ouvre.
+     `<details>` natif, toujours pas de JavaScript. Le panneau se cale sur la barre du
+     haut (collante, donc bloc conteneur) et pas sur la cloche : il prend la largeur. */
+  .act-page{display:none}
+  .cloche{display:block}
+  .cloche>summary{list-style:none;cursor:pointer;width:38px;height:38px;
+    border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;
+    color:var(--muted)}
+  .cloche>summary::-webkit-details-marker{display:none}
+  .cloche[open]>summary{background:var(--marine-soft);color:var(--marine);
+    border-color:var(--marine-soft)}
+  .cloche-panneau{position:absolute;top:100%;left:8px;right:8px;margin-top:6px;
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
+    box-shadow:var(--shadow);max-height:70vh;overflow-y:auto}
+  .cloche-panneau h3{margin:0;padding:12px 14px;font-size:14px;font-weight:600;
+    border-bottom:1px solid var(--line)}
+  .cloche-panneau .feed li{padding:10px 14px}
+  /* dans le panneau on LIT : la coupe à deux lignes du fil ne s'applique pas */
+  .cloche-panneau .feed li>span:last-child{display:block;overflow:visible}
 }
 /* SOUS 640 px, UNE DEMANDE EST UNE CARTE, PAS UNE LIGNE DE TABLEAU (T26). Huit
    colonnes sur 390 px : le motif était coupé (« chaudier »), l'issue et le score
@@ -1009,10 +1060,16 @@ details.horaire input{width:100%;min-height:38px;border:1px solid var(--line);
   .bulle{max-width:88%}
 }
 @media (max-width:520px){.g3{grid-template-columns:1fr}}
-/* Les plus petits téléphones (320 px) : six onglets et deux boutons côte à côte
-   doivent encore tenir — le sixième onglet sortait de l'écran. */
+/* Les plus petits téléphones (320 px) : deux boutons côte à côte doivent encore
+   tenir. */
 @media (max-width:360px){
-  .mobilebar .onglet{font-size:9px}
+  /* LE RAIL PREND 54 px (T30) : à 320 px il en reste 238 pour le contenu. Ce qui
+     tenait à deux par ligne — champs de date, ◀ semaine ▶ — passe à un. */
+  .ajout{grid-template-columns:1fr}
+  .ajout .large{grid-column:auto}
+  .periode{grid-template-columns:auto 1fr}
+  .filters .chip{font-size:11.5px;padding:4px 6px}
+  .filters .fbtn{padding:9px 11px}
   .valid-act .btn{padding:11px 6px;font-size:13px}
 }
 """
@@ -1030,6 +1087,9 @@ _ICONES = {
            'M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/>'),
     "factu": ('<rect x="3" y="6" width="18" height="13" rx="2"/>'
               '<path d="M3 10h18M7 15h4"/>'),
+    # hors navigation : la cloche de l'accueil, sur téléphone (T30)
+    "cloche": ('<path d="M6 16V10a6 6 0 0 1 12 0v6l2 2H4z"/>'
+               '<path d="M10 21a2 2 0 0 0 4 0"/>'),
 }
 
 # La navigation de la maquette, telle quelle : six entrées, dans le même ordre.
@@ -1060,11 +1120,15 @@ def _initiales(nom: str) -> str:
 
 def _page_nelyo(produit: str, vue: str, corps: str, *, entreprise: str = "",
                 prenom: str = "", commune: str = "", a_valider: int = 0,
-                vue_admin: str = "", titre: str = "") -> str:
+                vue_admin: str = "", titre: str = "", cloche: str = "") -> str:
     """L'enveloppe de l'espace artisan : barre latérale, barre du haut, contenu.
 
+    `cloche` est le contenu (déjà en HTML) du panneau d'activité que l'accueil ouvre
+    depuis la barre du haut, sur téléphone. Vide = pas de cloche : un écran qui n'a
+    rien à y mettre n'affiche pas un bouton qui s'ouvre sur du vide.
+
     Reprend la structure de la maquette — `.app > .side + .main > .topbar + .content` —
-    avec la barre du bas sur mobile. La VUE ACTIVE est un paramètre : la page sait où
+    avec le rail d'icônes sur le côté sur mobile (T30). La VUE ACTIVE est un paramètre : la page sait où
     elle est, l'enveloppe n'a pas à le redeviner en lisant une URL.
 
     Le compteur « à valider » vit dans la navigation et pas seulement sur l'accueil :
@@ -1089,10 +1153,16 @@ def _page_nelyo(produit: str, vue: str, corps: str, *, entreprise: str = "",
             if (cle == "accueil" and a_valider) else "")
         for cle, libelle, href in _NAV)
     barre_mobile = "".join(
-        '<a class="onglet{}" href="{}">{}{}</a>'.format(
-            " on" if cle == vue else "", href, _svg(cle, 19),
-            escape("Accueil" if cle == "accueil" else libelle.split()[0]))
+        '<a class="onglet{}" href="{}" title="{}">{}<span class="lib">{}</span>{}</a>'
+        .format(" on" if cle == vue else "", href, escape(libelle), _svg(cle, 21),
+                escape(libelle),
+                '<span class="pt"></span>' if (cle == "accueil" and a_valider) else "")
         for cle, libelle, href in _NAV)
+    panneau = (
+        '<details class="cloche"><summary title="Activité récente" '
+        f'aria-label="Activité récente">{_svg("cloche", 19)}</summary>'
+        f'<div class="cloche-panneau"><h3>Activité récente</h3>{cloche}</div></details>'
+        if cloche else "")
 
     ini = _initiales(entreprise or prenom)
     pied_lateral = (
@@ -1130,7 +1200,7 @@ def _page_nelyo(produit: str, vue: str, corps: str, *, entreprise: str = "",
         # L'AVATAR EST UN LIEN vers « Mon compte » (T26) : sur téléphone la barre
         # latérale n'existe pas, et c'était le seul chemin vers cet écran. En mode
         # support il reste un simple rond — l'admin n'a rien à y faire.
-        + '<div class="droite">'
+        + '<div class="droite">' + panneau
         + (f'<span class="avatar">{escape(ini)}</span>' if vue_admin else
            f'<a class="avatar" href="/app/compte" title="Mon compte" '
            f'aria-label="Mon compte">{escape(ini)}</a>')
@@ -1268,19 +1338,26 @@ def accueil(produit: str, prenom: str, entreprise: str, rdvs: list[dict],
             for libelle, n in chiffres)
         corps.append(f'<div class="grid g4">{tuiles}</div>')
 
+    fil = ""
     if activite:
         items = "".join(
             f'<li><time>{escape(a["heure"])}</time>'
             f'<span class="dot" style="background:var(--{a["couleur"]})"></span>'
             f'<span><b>{escape(a["titre"])}</b> — {escape(a["detail"])}</span></li>'
             for a in activite)
+        fil = f'<ul class="feed">{items}</ul>'
+        # LE MÊME FIL, À DEUX ENDROITS (T30) : dans la page sur grand écran
+        # (`.act-page`), derrière la cloche de la barre du haut sur téléphone — où
+        # l'accueil doit tenir à « ce qui attend une décision ». Le doubler ne coûte
+        # rien ici : c'est une liste, sans formulaire ni `name` (cf. l'agenda, où
+        # doubler le balisage aurait doublé les POST).
         corps.append(
-            '<div class="card"><div class="card-h"><h3>Activité récente</h3></div>'
-            f'<ul class="feed">{items}</ul></div>')
+            '<div class="card act-page"><div class="card-h"><h3>Activité récente</h3>'
+            f"</div>{fil}</div>")
 
     return _page_nelyo(produit, "accueil", "".join(corps), entreprise=entreprise,
                        prenom=prenom, commune=commune, a_valider=a_valider,
-                       vue_admin=vue_admin)
+                       vue_admin=vue_admin, cloche=fil)
 
 
 def liste_appels(produit: str, prenom: str, appels: list[dict],
@@ -1781,7 +1858,9 @@ def agenda(produit: str, prenom: str, entreprise: str, jours: list[dict],
                 '<p class="rien">Rien de prévu</p>')
         cases.append(
             f'<div class="gjour{" today" if j["aujourdhui"] else ""}">'
-            f'<div class="gh">{escape(j["nom"])}<span>{escape(j["date"])}</span></div>'
+            f'<div class="gh">{escape(j["nom"])}<span>{escape(j["date"])}'
+            + ('<i class="auj"> · aujourd&#x27;hui</i>' if j["aujourdhui"] else "")
+            + "</span></div>"
             f'<div class="pistes" style="--pistes:{j.get("pistes", 1)}">'
             f'{"".join(blocs)}</div>{vide}</div>')
 
@@ -1829,10 +1908,13 @@ def agenda(produit: str, prenom: str, entreprise: str, jours: list[dict],
         + (f'<a class="fbtn" href="/app/agenda?semaine={escape(aujourdhui)}">'
            "Aujourd&#x27;hui</a>" if aujourdhui else "")
         + '<span class="legend fin">'
-        '<span><span class="sw" style="background:var(--marine-soft)"></span>'
-        "RDV confirmé</span>"
-        '<span><span class="sw" style="background:var(--cuivre-soft);'
-        'border:1px dashed var(--cuivre)"></span>En attente de validation</span>'
+        '<span><span class="sw" style="background:var(--crit-bg);'
+        'border:1px solid var(--crit)"></span>Urgence</span>'
+        '<span><span class="sw" style="background:var(--ok-bg);'
+        'border:1px solid var(--ok)"></span>'
+        "Validé</span>"
+        '<span><span class="sw" style="background:var(--marine-soft);'
+        'border:1px dashed var(--marine)"></span>En attente de validation</span>'
         '<span><span class="sw" style="background:var(--surface-2);'
         'border:1px solid var(--line)"></span>Ajouté par vous</span>'
         "</span></div>"

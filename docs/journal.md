@@ -5,7 +5,7 @@
 
 ---
 
-# ÉTAT AU 17/12/2026 — à lire en premier
+# ÉTAT AU 19/12/2026 — à lire en premier
 
 > **Ce bloc se REMPLACE, il ne s'empile pas.** Les entrées datées plus bas sont le journal
 > chronologique (le pourquoi des décisions) ; ce bloc-ci est le où-on-en-est.
@@ -16,7 +16,7 @@ Le produit s'appelle **NELYO** et **il tourne en ligne** :
 <https://nelyo-api.onrender.com>, cron compris, sur une base de production séparée.
 Depuis le 21/09 **un artisan s'inscrit sans commit ni redéploiement** : sa config vit en
 base et s'édite dans `/admin`. La compréhension est au LLM sous contrat fermé, mesurée à
-**68/70** au banc d'extraction et **57/57** en éval réelle ×3 ; **125 tests** de
+**68/70** au banc d'extraction et **57/57** en éval réelle ×3 ; **126 tests** de
 non-régression. Il reste **un seul mur** : aucun numéro n'est joignable depuis la France.
 
 > ⚠️ **ÉTAT RÉEL DE LA PRODUCTION AU 29/10 : à vérifier avant de rien croire du
@@ -40,7 +40,7 @@ les évals LLM réelles (la clé API ne voyage pas) et `run_depot_pg` (Supabase)
 
 ```bash
 cd proto
-python run_scenario.py                              # 125 tests, ~3 s — sans clé NI BASE (R93)
+python run_scenario.py                              # 126 tests, ~3 s — sans clé NI BASE (R93)
 python run_extract_eval.py [--mock] [--only …]      # banc d'EXTRACTION : 68/70, p50 1131 ms
 python run_llm_eval.py [--mock] [--n 3]             # éval appelant-simulé (19 personas)
 python run_depot_pg.py [--migrer]                   # contrat du port contre Supabase
@@ -116,6 +116,7 @@ pause** (DNS qui ne résout plus, pooler qui répond `tenant/user not found`). B
 | **Qualification par SMS d'une demande écrite** | ❌ | suspendue à la RÉCEPTION de SMS (questions OVH) |
 | **Mentions légales + confidentialité** (`/mentions-legales`) | ✅ **08/12** | T19 ; identité lue dans `config/produit.json` (extrait RNE du 20/11), hors portail |
 | **Espace artisan sur téléphone** | ✅ **17/12** | T26 ; regardé à 390 et 320 px, bureau inchangé — **en ligne depuis le 17/12** (`1682293`) |
+| **Retours d'Adélan : dimanche à l'agenda, rouge/vert/bleu, rail latéral, cloche** | ✅ **19/12** | T30 ; regardé à 390, 320 et 1280 px — **sur `wip`, pas déployé** |
 | **Facturation (code)** | ❌ | rien de commencé |
 | Éval LLM réelle, 19 personas × 3 | ✅ 57/57 le 09/09 | à rejouer après R94 |
 
@@ -352,6 +353,41 @@ Le mode d'emploi des sondes et le détail de la récolte du 25/08 sont dans les 
 datées ; l'en-tête de `vapi.py` porte le format de fil SSE. **Les lire avant de toucher au
 chantier voix.**
 
+
+---
+
+## 19/12 — Les retours d'Adélan sur l'espace artisan (T30)
+
+**Fait** (sur `wip`, PAS déployé). Adélan a utilisé l'espace sur son téléphone et
+envoyé onze remarques. Cinq sont faites, verrouillées par **T30** et regardées à 390,
+320 et 1280 px :
+
+- **le dimanche existe à l'agenda.** C'était un défaut, pas un goût : le formulaire
+  ACCEPTAIT un chantier le dimanche, la semaine s'arrêtait au samedi, et le bloc
+  n'apparaissait nulle part. Sept jours ; le dimanche reste hachuré « fermé » ;
+- **rouge = urgence, vert = validé, bleu = en attente de validation**, à l'agenda.
+  L'urgence est une classe EN PLUS (`e-urg`) : elle prend la couleur, le trait garde
+  le statut (pointillé = en attente) ;
+- **pas de mode sombre sous 941 px** — dans le SOCLE, donc pour toutes les pages ;
+- **l'activité récente derrière une cloche**, sur téléphone (`<details>`, pas de JS) ;
+- **la navigation mobile est un rail d'icônes sur le côté** (54 px), plus une barre
+  en bas. À 320 px il reste 238 px de contenu : les champs de date passent à un par
+  ligne.
+
+**Pas fait, et pourquoi — à trancher avec Adélan.** « Pouvoir désactiver
+l'assistant comme sur PC », « Facturation pareil », « Assistant IA / Statistiques à
+l'identique du PC » : le site réel sert le MÊME balisage au téléphone et au bureau,
+donc rien n'y diffère. Ce qu'il compare est très probablement la MAQUETTE v5, qui
+porte un interrupteur « Assistant actif », des boutons « Modifier » et une page
+Facturation remplie de données fictives. Aucun des trois n'existe dans le produit, sur
+aucun écran — décisions des 22/09, 24/09 (T17) et 26/10 (T18). L'interrupteur n'est
+pas de l'affichage : il faut décider ce qu'entend l'appelant quand l'assistant est
+coupé.
+
+**Interprétations à confirmer.** Urgence ET validé = rouge à trait plein (la couleur
+suit l'urgence). Le mode sombre est retiré sur téléphone pour TOUTES les pages (vitrine
+et pages du client comprises), pas seulement l'espace. Le code couleur n'a été appliqué
+qu'à l'agenda — l'accueil et Demandes gardent le leur.
 
 ---
 

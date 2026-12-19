@@ -2277,10 +2277,13 @@ def creer_app(depot, registre: Registre, fabrique_llm, horloge=None,
         cfg = artisan.config
         ajd = temps.en_local(maintenant(), cfg).date()
         lundi = _lundi(semaine, ajd)
-        # SIX JOURS, lundi→samedi, comme la maquette : le dimanche n'est pas un jour
-        # ouvré pour un plombier, et lui garder une colonne vide sept fois sur sept
-        # rétrécit les six autres pour rien.
-        fin = lundi + dt.timedelta(days=5)
+        # SEPT JOURS, dimanche compris (T30). La semaine s'arrêtait au samedi, « comme
+        # la maquette » — mais le formulaire d'ajout, lui, ACCEPTAIT un dimanche : le
+        # chantier était enregistré, bloquait l'agent, et ne s'affichait nulle part.
+        # Une colonne souvent vide coûte moins cher qu'un engagement escamoté (T15).
+        # Le dimanche reste hachuré « fermé » : l'agent n'y vend rien, l'artisan y
+        # inscrit ce qu'il veut.
+        fin = lundi + dt.timedelta(days=6)
 
         rdvs = depot.rdvs_entre(artisan.id, lundi.isoformat(), fin.isoformat())
         evts = depot.evenements_entre(artisan.id, lundi.isoformat(), fin.isoformat())
@@ -2300,7 +2303,11 @@ def creer_app(depot, registre: Registre, fabrique_llm, horloge=None,
                 "titre": s.get("nom") or "Client",
                 "detail": pages.libelle_prestation(s.get("prestation") or "") + (
                     f" · {s['commune']}" if s.get("commune") else ""),
-                "classe": "e-ok" if valide else "e-wait",
+                # L'URGENCE S'AJOUTE au statut, elle ne le remplace pas (T30) : la
+                # couleur dit « urgent », le trait (plein ou pointillé) continue de
+                # dire « validé » ou « en attente ».
+                "classe": ("e-ok" if valide else "e-wait") + (
+                    " e-urg" if r.urgence else ""),
                 "de": r.creneau.get("de", ""), "a": r.creneau.get("a", ""),
                 "type": "rdv",
                 # Un RDV Nelyo ne se supprime ni ne se déplace d'ici : il porte un
@@ -2318,14 +2325,16 @@ def creer_app(depot, registre: Registre, fabrique_llm, horloge=None,
             })
 
         jours = []
-        for i in range(6):
+        for i in range(7):
             d = lundi + dt.timedelta(days=i)
             liste = sorted(par_jour.get(d.isoformat(), []), key=lambda x: x["tri"])
             jours.append({
                 "iso": d.isoformat(),
                 "nom": JOURS_FR[d.weekday()].capitalize(),
-                "date": (f"{d.day} {MOIS_COURTS_FR[d.month - 1]}"
-                         + (" · aujourd'hui" if d == ajd else "")),
+                # « · aujourd'hui » n'est plus collé ici (T30) : c'est la page qui
+                # l'ajoute, dans un élément qu'elle peut MASQUER — à sept colonnes,
+                # il passait sur trois lignes et décalait la grille horaire du jour.
+                "date": f"{d.day} {MOIS_COURTS_FR[d.month - 1]}",
                 "aujourdhui": d == ajd, "evenements": liste,
             })
 

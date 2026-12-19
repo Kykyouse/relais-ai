@@ -6199,8 +6199,8 @@ def check_minical_agenda() -> bool:
 
     1. **42 cases**, six rangs : un mois de 31 jours commençant un dimanche ne tient pas
        en cinq, et un calendrier qui change de hauteur selon le mois fait sauter la page ;
-    2. **la semaine ouverte est marquée**, et c'est bien elle (lundi→samedi, comme la
-       grille — le dimanche n'est pas un jour ouvré pour un plombier) ;
+    2. **la semaine ouverte est marquée**, et c'est bien elle (lundi→dimanche, comme
+       la grille depuis T30 — un chantier posé un dimanche doit se voir) ;
     3. **la pastille dit « ce jour n'est pas vide »**, et compte les DEUX sources : un
        RDV qui occupe et un bloc inscrit par l'artisan. N'en compter qu'une ferait d'un
        jour plein un jour libre — l'erreur exactement inverse de celle qu'on veut ;
@@ -6261,10 +6261,10 @@ def check_minical_agenda() -> bool:
             print("   la grille ne couvre pas le mois entier et ses débords")
             return False
 
-        # 2. la semaine ouverte, lundi→samedi
+        # 2. la semaine ouverte, lundi→dimanche (T30)
         selection = sorted(iso for classes, iso in cases if " sel" in f" {classes}")
         if selection != ["2026-08-24", "2026-08-25", "2026-08-26", "2026-08-27",
-                         "2026-08-28", "2026-08-29"]:
+                         "2026-08-28", "2026-08-29", "2026-08-30"]:
             print(f"   la semaine marquée n'est pas la semaine ouverte : {selection}")
             return False
         if sum(1 for c, _ in cases if "today" in c) != 1:
@@ -6292,7 +6292,7 @@ def check_minical_agenda() -> bool:
         if "décembre 2026" not in decembre:
             print("   le mois demandé ne s'affiche pas")
             return False
-        if "Semaine du 24 au 29 août" not in decembre:
+        if "Semaine du 24 au 30 août" not in decembre:
             print("   feuilleter jusqu'à décembre a DÉPLACÉ la semaine ouverte")
             return False
 
@@ -7171,6 +7171,131 @@ def check_espace_sur_telephone() -> bool:
     if tronque not in courts and _re.search(
             r"<span>\d+ " + tronque + r"(<| ·)", pages["/app/agenda"]):
         print(f"   l'agenda écrit encore le mois tronqué (« {tronque} »)")
+        return False
+    return True
+
+
+def check_retours_adelan() -> bool:
+    """T30 : les retours d'Adélan du 19/12, après avoir utilisé l'espace sur son téléphone.
+
+    Cinq points, dont UN qui n'était pas du goût mais un défaut :
+
+    1. **le dimanche n'existait pas à l'agenda.** Le formulaire ACCEPTAIT un chantier
+       un dimanche — et la semaine, qui s'arrêtait au samedi, ne le montrait jamais.
+       L'artisan inscrivait un engagement que son agenda escamotait : exactement ce que
+       T15 interdit (« un agenda qui cache un engagement »). La semaine a sept jours ;
+    2. **le code couleur convenu** : rouge = urgence, vert = validé, bleu = en attente
+       de validation. L'urgence donne la COULEUR, le statut reste lisible au trait
+       (pointillé = pas encore validé) — un RDV urgent en attente ne doit perdre ni
+       l'une ni l'autre information ;
+    3. **pas de mode sombre sur téléphone** : il ne s'applique plus qu'au-dessus de
+       940 px, c'est-à-dire là où la barre latérale existe ;
+    4. **l'activité récente passe derrière une cloche**, sur téléphone, pour dégager
+       l'accueil. `<details>` natif : toujours pas de JavaScript ;
+    5. **la navigation mobile est un rail sur le CÔTÉ**, plus une barre en bas.
+
+    Verrou TEXTUEL pour 2 à 5, comme T26 : la suite ne rend pas le CSS, le rendu se
+    REGARDE (captures à 390 px).
+    """
+    import re as _re
+    from fastapi.testclient import TestClient
+    from relais_proto.api import creer_app
+    from relais_proto.depot import DepotMemoire
+    from relais_proto.pages import _SOCLE_NELYO, _STYLE_NELYO
+    from relais_proto.registre import Artisan, Registre, empreinte as emp_token
+
+    registre = Registre([Artisan("art-dupont", "+33189701234", emp_token("tok"), CFG,
+                                 telephone="+33612345678")],
+                        emp_token("secret-voix"))
+    depot = DepotMemoire()
+    app = creer_app(depot, registre, MockLLM, lambda: LUNDI_9H,   # lundi 24/08/2026
+                    base_url="https://nelyo.test", cookie_secure=False)
+
+    # un RDV URGENT, encore en attente de validation, le mardi de la semaine ouverte
+    _, rdv = _appel_avec_rdv(depot, "T01_urgence_fuite", LUNDI_9H)
+    rdv.notifier(LUNDI_9H)
+    rdv.creneau["date"] = "2026-08-25"
+    depot.sauver_rdv(rdv)
+    if not rdv.urgence:
+        print("   le scénario T01 ne produit plus un RDV urgent : le test ne prouve rien")
+        return False
+
+    with TestClient(app) as julien:
+        if not connecter_par_sms(julien, depot, "06 12 34 56 78"):
+            print("   connexion par code SMS impossible")
+            return False
+        pose = julien.post("/app/agenda", data={
+            "titre": "Chantier du dimanche", "jour": "2026-08-30", "de": "09:00",
+            "a": "11:00", "type": "rdv"}, follow_redirects=False)
+        if pose.status_code != 303:
+            print(f"   le chantier du dimanche n'a pas été posé : {pose.status_code}")
+            return False
+        agenda = julien.get("/app/agenda?semaine=2026-08-24").text
+        accueil = julien.get("/app").text
+        demandes = julien.get("/app/demandes").text
+
+    # 1. le dimanche
+    if "Chantier du dimanche" not in agenda:
+        print("   un chantier posé un DIMANCHE est accepté puis invisible : la semaine\n"
+              "     affichée s'arrête au samedi, et l'agenda cache un engagement")
+        return False
+    if len(_re.findall(r'<div class="gjour[ "]', agenda)) != 7 or "Dimanche" not in agenda:
+        print("   la semaine n'a pas sept jours")
+        return False
+    if "Semaine du 24 au 30 août" not in agenda:
+        print("   le titre de la semaine s'arrête encore au samedi")
+        return False
+
+    # 2. rouge urgence, vert validé, bleu en attente
+    if 'class="evt e-wait e-urg' not in agenda:
+        print("   un RDV urgent en attente ne porte pas `e-wait e-urg` : il perd soit\n"
+              "     sa couleur d'urgence, soit son statut")
+        return False
+    for regle, quoi in ((".e-ok{background:var(--ok-bg)", "validé = vert"),
+                        (".e-wait{background:var(--marine-soft)", "en attente = bleu"),
+                        (".e-urg{background:var(--crit-bg)", "urgence = rouge")):
+        if regle not in _STYLE_NELYO:
+            print(f"   code couleur de l'agenda : {quoi} n'est pas dans la feuille")
+            return False
+    if _STYLE_NELYO.index(".e-urg{") < _STYLE_NELYO.index(".e-wait{"):
+        print("   `.e-urg` est déclarée AVANT `.e-wait` : à spécificité égale, le bleu\n"
+              "     de l'attente recouvrirait le rouge de l'urgence")
+        return False
+    if "Urgence</span>" not in agenda:
+        print("   la légende de l'agenda ne dit pas ce que veut dire le rouge")
+        return False
+
+    # 3. pas de mode sombre sur téléphone
+    sombres = _re.findall(r"@media \(prefers-color-scheme: ?dark\)[^{]*\{", _SOCLE_NELYO)
+    if len(sombres) != 1 or "min-width:941px" not in sombres[0]:
+        print(f"   le mode sombre s'applique encore sur téléphone : {sombres}")
+        return False
+
+    # 4. la cloche : sur l'accueil, masquée par défaut, et nulle part ailleurs
+    if '<details class="cloche"' not in accueil:
+        print("   l'accueil ne porte pas la cloche d'activité récente")
+        return False
+    if '<details class="cloche"' in demandes:
+        print("   la cloche apparaît sur un écran qui n'a pas d'activité à montrer")
+        return False
+    if ".cloche{display:none}" not in _STYLE_NELYO:
+        print("   la cloche n'est pas masquée par défaut : sur grand écran l'activité\n"
+              "     serait affichée deux fois")
+        return False
+    etroit = _STYLE_NELYO.split("/* ---------- responsive ---------- */")[-1]
+    if ".act-page{display:none}" not in etroit:
+        print("   sur téléphone la carte « Activité récente » reste dans la page : la\n"
+              "     cloche la double au lieu de la remplacer")
+        return False
+
+    # 5. le rail sur le côté
+    rail = _re.search(r"\.mobilebar\{display:flex;([^}]*)\}", etroit)
+    if not rail or "flex-direction:column" not in rail.group(1) \
+            or "right:0" in rail.group(1):
+        print("   la navigation mobile est encore une barre en bas d'écran")
+        return False
+    if 'class="lib"' not in accueil:
+        print("   les icônes du rail n'ont plus de libellé pour un lecteur d'écran")
         return False
     return True
 
@@ -15074,6 +15199,14 @@ def run() -> int:
     if check_demo_rafraichie():
         print("   → la démo se rafraîchit sans recréer le compte : mot de passe intact, "
               "deux RDV décidables, jamais empilés : ✅ PASS")
+    else:
+        print("   → ❌ FAIL")
+        echecs += 1
+
+    print(f"\n──── T30_retours_adelan ────")
+    if check_retours_adelan():
+        print("   → le dimanche existe à l'agenda, rouge/vert/bleu, pas de mode sombre "
+              "sur téléphone, cloche d'activité, navigation sur le côté : ✅ PASS")
     else:
         print("   → ❌ FAIL")
         echecs += 1
