@@ -389,6 +389,15 @@ suit l'urgence). Le mode sombre est retiré sur téléphone pour TOUTES les page
 et pages du client comprises), pas seulement l'espace. Le code couleur n'a été appliqué
 qu'à l'agenda — l'accueil et Demandes gardent le leur.
 
+**Le soir : la vitrine respire** (sur `wip`, PAS déployé). Geoffrey, en montrant
+monstandard.ai : « le leur est plus épuré et ça respire plus ». Seule la MISE EN PAGE
+de `/` a changé — les textes, que T19 garde, n'ont pas bougé : fond blanc, titres
+centrés, 104 px d'air par section (56 avant), cartes sans ombre, boutons en pilule,
+les deux bandeaux marine (preuve, calcul) passés en clair, FAQ en lignes, pictogrammes
+au trait à la place des emojis. Repris de leur page : le rythme et la structure. PAS
+repris : leurs textes, leurs photos, et ce que T19 interdit chez nous (vidéos, extrait
+audio, ligne de démo, « jusqu'à 2 600 € récupérables »). Regardé à 1280 et 390 px.
+
 ---
 
 ## 17/12 — L'espace artisan sur téléphone, regardé à 390 px (T26)

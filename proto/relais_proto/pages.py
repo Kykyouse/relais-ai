@@ -2075,12 +2075,25 @@ def assistant(produit: str, prenom: str, entreprise: str, bloc: dict,
 # l'absence de liens morts en pied de page plutôt qu'un gabarit à trous), et le fait
 # que l'offre suppose une entrée téléphonique française qui n'existe pas encore.
 _STYLE_VITRINE = _SOCLE_NELYO + """
+/* LA VITRINE RESPIRE (refonte du 19/12). Geoffrey, en montrant un site du même métier :
+   « le leur est plus épuré et ça respire plus que le nôtre ». Ce qui a changé est la
+   MISE EN PAGE, pas ce que la page affirme (T19 garde les textes) :
+     - fond BLANC et non gris, les bandes grises servent à séparer deux sections ;
+     - titres et chapeaux CENTRÉS, 104 px d'air au-dessus et au-dessous de chaque
+       section (56 avant) ;
+     - plus aucune ombre sur les cartes : un filet, un grand rayon, 32 px de marge ;
+     - les deux bandeaux SOMBRES (preuve, calcul) sont devenus clairs. Une page qui
+       alterne clair et marine toutes les deux sections ne se repose jamais ;
+     - boutons en pilule, un seul bouton plein par écran. */
+body{background:var(--surface);font-size:16px;line-height:1.6}
 /* ---------- barre du haut ---------- */
-.l-nav{display:flex;align-items:center;gap:12px;padding:16px 6vw;
-  background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;
-  z-index:5}
-.l-nav b{font-family:"Bricolage Grotesque";font-size:18px}
-.l-nav .links{margin-left:auto;display:flex;gap:22px;font-size:13.5px;font-weight:500;
+.l-nav{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;
+  top:0;z-index:5}
+.l-nav .in{max-width:1160px;margin:0 auto;padding:16px 32px;display:flex;
+  align-items:center;gap:24px}
+.marque{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none}
+.marque b{font-family:"Bricolage Grotesque";font-size:20px}
+.l-nav .links{margin:0 auto;display:flex;gap:34px;font-size:14.5px;font-weight:500;
   color:var(--muted);align-items:center}
 /* SCOPÉ AUX ANCRES, pas à tous les `a` de la barre. `.l-nav .links a{color:inherit}`
    pèse plus lourd que `.btn-cu{color:#fff}` : le bouton cuivre héritait du gris des
@@ -2088,34 +2101,41 @@ _STYLE_VITRINE = _SOCLE_NELYO + """
    que R100 — une règle écrite pour un rôle qui en attrape un second. */
 .l-nav .links .nav-ancre{color:inherit;text-decoration:none}
 .l-nav .links .nav-ancre:hover{color:var(--ink)}
-.l-nav .logo-mark{width:30px;height:30px;flex:0 0 30px}
-.l-nav .logo-mark svg{width:16px;height:16px}
+.l-nav .actes{display:flex;align-items:center;gap:20px}
+.nav-lien{color:var(--muted);font-size:14.5px;font-weight:500;text-decoration:none;
+  white-space:nowrap}
+.nav-lien:hover{color:var(--ink)}
 /* `line-height` et `white-space` explicites : le raccourci `font:` du socle remet la
    hauteur de ligne à `normal`, et dans la barre du haut « Demander un accès » passait
    à la ligne À L'INTÉRIEUR du bouton, en débordant de son fond. Vu au rendu. */
 a.btn{text-decoration:none;display:inline-flex;align-items:center;
-  justify-content:center;line-height:1.25;white-space:nowrap}
-.btn-xl{padding:13px 22px;font-size:15px;border-radius:10px}
+  justify-content:center;line-height:1.25;white-space:nowrap;border-radius:99px;
+  padding:10px 20px;font-size:14px}
+.btn-xl{padding:15px 28px;font-size:16px}
 html{scroll-behavior:smooth}
-.l-sec,.l-dark{scroll-margin-top:72px}
+.l-sec,.l-band{scroll-margin-top:72px}
 /* ---------- hero ---------- */
-.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center;
-  padding:64px 6vw 56px;max-width:1240px;margin:0 auto}
-.hero h1{font-size:clamp(30px,4.2vw,52px);font-weight:800;line-height:1.08;
-  margin:14px 0 18px;text-wrap:balance}
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:72px;align-items:center;
+  padding:88px 32px 104px;max-width:1160px;margin:0 auto}
+.hero h1{font-size:clamp(36px,5vw,62px);font-weight:800;line-height:1.05;
+  letter-spacing:-.02em;margin:22px 0 24px;text-wrap:balance}
 .hero h1 em{font-style:normal;color:var(--cuivre)}
-.hero .sub{font-size:16.5px;color:var(--muted);max-width:52ch;margin:0 0 26px;
-  line-height:1.6}
-.l-badge{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--cuivre);
-  color:var(--cuivre);border-radius:99px;padding:6px 14px;font-size:11.5px;
-  font-weight:700;letter-spacing:.06em;text-transform:uppercase}
-.cta-row{display:flex;gap:12px;flex-wrap:wrap}
-.checks{display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;font-size:12.5px;
-  color:var(--faint)}
-.checks span::before{content:"\\2713";color:var(--ok);font-weight:700;margin-right:6px}
-.phone{background:var(--surface);border:1px solid var(--line);border-radius:26px;
-  box-shadow:var(--shadow);padding:18px 16px 20px;max-width:360px;margin-left:auto;
-  position:relative}
+.hero .sub{font-size:18px;color:var(--muted);max-width:50ch;margin:0 0 34px;
+  line-height:1.65}
+.l-badge{display:inline-flex;align-items:center;gap:8px;background:var(--cuivre-soft);
+  color:var(--cuivre);border-radius:99px;padding:7px 16px;font-size:12px;
+  font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+.cta-row{display:flex;gap:14px;flex-wrap:wrap}
+.checks{display:flex;gap:10px 22px;flex-wrap:wrap;margin-top:26px;font-size:13.5px;
+  color:var(--muted)}
+.checks span::before{content:"\\2713";color:var(--ok);font-weight:700;margin-right:7px}
+/* LE TÉLÉPHONE EST POSÉ SUR UN FOND, pas flottant dans le vide : c'est le bloc qui
+   tient la place d'une photo, et sans lui la colonne de droite paraît inachevée. */
+.hero-vis{background:linear-gradient(155deg,var(--marine-soft),var(--cuivre-soft));
+  border-radius:32px;padding:56px 36px}
+.phone{background:var(--surface);border:1px solid var(--line);border-radius:28px;
+  box-shadow:0 24px 60px rgba(22,48,74,.16);padding:20px 18px 22px;max-width:360px;
+  margin:0 auto;position:relative}
 .phone .ph-top{display:flex;align-items:center;gap:9px;padding-bottom:12px;
   border-bottom:1px solid var(--line);margin-bottom:12px;font-size:13px}
 .phone .ph-top .avatar{width:28px;height:28px;flex:0 0 28px;font-size:11px}
@@ -2129,144 +2149,175 @@ html{scroll-behavior:smooth}
   font-size:11.5px;font-weight:700;border-radius:99px;padding:6px 12px;
   box-shadow:var(--shadow)}
 /* ---------- bandeau de preuve ---------- */
-.proof{background:var(--marine-deep);color:#fff}
+.proof{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 /* GRILLE et non flex : en `space-between` avec retour à la ligne, la quatrième entrée
    tombait seule sur une deuxième ligne dès que la fenêtre se resserrait un peu — quatre
    colonnes puis deux puis une est le seul découpage qui ne produit jamais d'orphelin. */
-.proof .wrap{max-width:1240px;margin:0 auto;padding:30px 6vw;display:grid;
-  grid-template-columns:repeat(4,1fr);gap:28px}
-.proof .it b{font-family:"Bricolage Grotesque";font-size:30px;font-weight:700;
-  display:block}
-.proof .it span{font-size:12.5px;opacity:.75}
+.proof .wrap{max-width:1160px;margin:0 auto;padding:48px 32px;display:grid;
+  grid-template-columns:repeat(4,1fr);gap:32px;text-align:center}
+.proof .it b{font-family:"Bricolage Grotesque";font-size:34px;font-weight:700;
+  display:block;color:var(--marine);line-height:1.2}
+.proof .it span{font-size:13.5px;color:var(--muted)}
 /* ---------- sections ---------- */
-.l-sec{max-width:1240px;margin:0 auto;padding:56px 6vw}
-.l-sec h2{font-size:clamp(22px,2.6vw,32px);font-weight:700;margin:0 0 8px;
-  text-wrap:balance}
-.l-sec .lead{color:var(--muted);margin:0 0 30px;max-width:60ch}
-.demo3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-.dcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
-  padding:22px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px}
-.dcard h3{margin:0;font-size:16px}
-.dcard p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.55}
-.dcard .dit{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;
-  padding:13px 15px;font-size:13.5px;line-height:1.55;font-style:italic;color:var(--ink);
+.l-sec{max-width:1160px;margin:0 auto;padding:104px 32px}
+.l-sec h2{font-size:clamp(26px,3.2vw,40px);font-weight:700;line-height:1.15;
+  letter-spacing:-.01em;margin:0 0 14px;text-align:center;text-wrap:balance}
+.l-sec .lead{color:var(--muted);font-size:17px;margin:0 auto 56px;max-width:58ch;
+  text-align:center}
+/* UNE BANDE GRISE sépare deux sections blanches. C'est le seul fond de la page avec
+   le blanc : pas de marine plein écran. */
+.l-band{background:var(--paper)}
+.demo3{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.dcard{background:var(--surface);border:1px solid var(--line);border-radius:18px;
+  padding:32px;display:flex;flex-direction:column;gap:14px}
+.dcard h3{margin:0;font-size:18px}
+.dcard p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.6}
+.dcard .dit{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;
+  padding:14px 16px;font-size:14.5px;line-height:1.6;font-style:italic;color:var(--ink);
   margin:0}
-.dcard ul{margin:0;padding-left:18px;color:var(--muted);font-size:13.5px;
-  line-height:1.6}
-.dcard .pied{margin-top:auto;font-size:12px;color:var(--faint)}
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-.step{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
-  padding:22px;box-shadow:var(--shadow)}
-.step .nbr{width:34px;height:34px;border-radius:50%;background:var(--cuivre-soft);
+.dcard ul{margin:0;padding-left:18px;color:var(--muted);font-size:14.5px;
+  line-height:1.7}
+.dcard .pied{margin-top:auto;font-size:13px;color:var(--faint)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.step{background:var(--surface);border:1px solid var(--line);border-radius:18px;
+  padding:32px}
+.step .nbr{width:44px;height:44px;border-radius:12px;background:var(--cuivre-soft);
   color:var(--cuivre);display:grid;place-items:center;
-  font:700 15px "Bricolage Grotesque";margin-bottom:12px}
-.step h3{margin:0 0 6px;font-size:16px}
-.step p{margin:0;color:var(--muted);font-size:13.5px}
-.canaux{display:flex;gap:14px;flex-wrap:wrap;margin-top:18px;align-items:center}
+  font:700 18px "Bricolage Grotesque";margin-bottom:20px}
+.step h3{margin:0 0 8px;font-size:18px}
+.step p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.6}
+.canaux{display:flex;gap:12px;flex-wrap:wrap;margin-top:44px;align-items:center;
+  justify-content:center}
 .canaux .c{display:flex;align-items:center;gap:9px;background:var(--surface);
-  border:1px solid var(--line);border-radius:99px;padding:9px 16px;font-weight:600;
-  font-size:13.5px}
+  border:1px solid var(--line);border-radius:99px;padding:9px 18px;font-weight:600;
+  font-size:14px}
 .canaux .c.plus-tard{color:var(--faint);border-style:dashed}
-/* ---------- le calcul (section sombre) ---------- */
-.l-dark{background:var(--marine-deep);color:#fff}
-.l-dark h2{color:#fff}
-.l-dark .lead{color:rgba(255,255,255,.65)}
-.vs{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:880px}
-.vs-card{border-radius:14px;padding:24px;border:1px solid rgba(255,255,255,.14)}
-.vs-card.bad{background:rgba(255,255,255,.04)}
-.vs-card.good{background:rgba(192,107,69,.16);border-color:var(--cuivre)}
-.vs-card h3{margin:0 0 16px;font-size:15px}
-.vs-card dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:10px 14px;
-  font-size:13.5px}
-.vs-card dt{opacity:.68}
+/* ---------- le calcul ---------- */
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:24px;max-width:920px;margin:0 auto}
+.vs-card{border-radius:18px;padding:32px;border:1px solid var(--line);
+  background:var(--surface)}
+.vs-card.good{border-color:var(--cuivre);background:var(--cuivre-soft)}
+.vs-card h3{margin:0 0 14px;font-size:18px}
+.vs-card dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:12px 14px;
+  font-size:14.5px}
+.vs-card dt{color:var(--muted)}
 .vs-card dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;
   white-space:nowrap}
-.vs-card .total{border-top:1px solid rgba(255,255,255,.18);margin-top:16px;
-  padding-top:13px;display:flex;justify-content:space-between;gap:12px;font-weight:800;
-  font-family:"Bricolage Grotesque","Instrument Sans",sans-serif;font-size:16px}
-.vs-note{margin:22px 0 0;font-size:13.5px;opacity:.78;max-width:62ch}
-.vs-note b{color:#fff}
-.hypo{display:inline-block;border:1px dashed rgba(255,255,255,.4);border-radius:99px;
+.vs-card .total{border-top:1px solid var(--line);margin-top:20px;
+  padding-top:16px;display:flex;justify-content:space-between;gap:12px;font-weight:800;
+  font-family:"Bricolage Grotesque","Instrument Sans",sans-serif;font-size:17px}
+.vs-card.good .total{border-top-color:var(--cuivre)}
+.vs-note{margin:40px auto 0;font-size:14.5px;color:var(--muted);max-width:64ch;
+  text-align:center}
+.vs-note b{color:var(--ink)}
+.hypo{display:inline-block;border:1px dashed var(--faint);border-radius:99px;
   padding:3px 10px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;
-  font-weight:700;opacity:.8;margin-bottom:14px}
+  font-weight:700;color:var(--muted);margin-bottom:18px}
 /* ---------- ce qui est prêt, ce qui ne l'est pas ---------- */
-.franchise{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:880px}
-.fcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
-  padding:22px;box-shadow:var(--shadow)}
-.fcard h3{margin:0 0 12px;font-size:15px;display:flex;align-items:center;gap:9px}
-.fcard ul{margin:0;padding-left:18px;color:var(--muted);font-size:13.5px;
-  line-height:1.65}
+.franchise{display:grid;grid-template-columns:1fr 1fr;gap:24px;max-width:920px;
+  margin:0 auto}
+.fcard{background:var(--surface);border:1px solid var(--line);border-radius:18px;
+  padding:32px}
+.fcard h3{margin:0 0 14px;font-size:18px;display:flex;align-items:center;gap:9px}
+.fcard ul{margin:0;padding-left:18px;color:var(--muted);font-size:14.5px;
+  line-height:1.7}
+.fcard li{margin-bottom:6px}
 .fcard li b{color:var(--ink);font-weight:600}
 /* ---------- confiance ---------- */
-.trust{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
-.titem{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
-  padding:18px;box-shadow:var(--shadow)}
-.titem .ico{font-size:20px}
-.titem b{display:block;margin:8px 0 4px;font-size:14px}
-.titem p{margin:0;color:var(--muted);font-size:12.5px;line-height:1.5}
+.trust{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
+.titem{background:var(--surface);border:1px solid var(--line);border-radius:18px;
+  padding:28px}
+/* Un pictogramme au TRAIT dans un carré teinté, plus un emoji : un emoji change de
+   dessin d'un système à l'autre, et quatre couleurs criardes cassaient la palette. */
+.titem .ico{width:44px;height:44px;border-radius:12px;background:var(--cuivre-soft);
+  color:var(--cuivre);display:grid;place-items:center}
+.titem .ico svg{width:22px;height:22px}
+.titem b{display:block;margin:18px 0 6px;font-size:16px}
+.titem p{margin:0;color:var(--muted);font-size:14px;line-height:1.6}
 /* ---------- tarif ---------- */
-.l-price{background:var(--surface);border:1px solid var(--line);border-radius:14px;
-  box-shadow:var(--shadow);max-width:430px;margin:0 auto;padding:28px;text-align:center}
-.l-price .pp{font-family:"Bricolage Grotesque";font-size:44px;font-weight:800}
-.l-price .pp small{font-size:15px;color:var(--muted);font-weight:500}
-.l-price .incl{text-align:left;max-width:300px;margin:14px auto 0;padding-left:18px;
-  color:var(--muted);font-size:13.5px;line-height:1.7}
-.l-price .btn{margin-top:20px;width:100%}
-.l-price .fine{font-size:12px;color:var(--faint);margin:10px 0 0}
+.l-price{background:var(--surface);border:1px solid var(--line);border-radius:24px;
+  box-shadow:0 24px 60px rgba(22,48,74,.08);max-width:460px;margin:0 auto;
+  padding:44px 40px;text-align:center}
+.l-price .pp{font-family:"Bricolage Grotesque";font-size:56px;font-weight:800;
+  line-height:1.15;margin-top:6px}
+.l-price .pp small{font-size:16px;color:var(--muted);font-weight:500}
+.l-price .incl{text-align:left;max-width:320px;margin:22px auto 0;padding-left:18px;
+  color:var(--muted);font-size:14.5px;line-height:1.9}
+.l-price .btn{margin-top:28px;width:100%}
+.l-price .fine{font-size:13px;color:var(--faint);margin:14px 0 0}
 /* ---------- faq ---------- */
-.faq{max-width:760px}
-.faq details{background:var(--surface);border:1px solid var(--line);border-radius:10px;
-  padding:0 18px;margin-bottom:10px}
-.faq summary{cursor:pointer;font-weight:600;font-size:14.5px;padding:15px 0;
+/* Des LIGNES et plus des boîtes : sept cadres empilés faisaient un mur. */
+.faq{max-width:760px;margin:0 auto;border-top:1px solid var(--line)}
+.faq details{border-bottom:1px solid var(--line)}
+.faq summary{cursor:pointer;font-weight:600;font-size:16px;padding:22px 0;
   list-style:none;display:flex;align-items:center;gap:12px}
 .faq summary::-webkit-details-marker{display:none}
 .faq summary::after{content:"+";margin-left:auto;
-  font-family:"Bricolage Grotesque","Instrument Sans",sans-serif;font-size:19px;
+  font-family:"Bricolage Grotesque","Instrument Sans",sans-serif;font-size:22px;
   color:var(--cuivre);flex:0 0 auto}
 .faq details[open] summary::after{content:"\\2013"}
-.faq details p{margin:0;padding:0 0 16px;color:var(--muted);font-size:13.5px;
-  line-height:1.6}
+.faq details p{margin:0;padding:0 0 24px;color:var(--muted);font-size:15px;
+  line-height:1.65;max-width:64ch}
 /* ---------- bandeau final et pied ---------- */
-.l-cta{background:linear-gradient(120deg,var(--cuivre),var(--cuivre-deep));color:#fff}
-.l-cta .in{max-width:1240px;margin:0 auto;padding:56px 6vw;text-align:center}
-.l-cta h2{font-size:clamp(24px,3vw,36px);margin:0 0 10px;text-wrap:balance}
-.l-cta p{margin:0 auto 24px;opacity:.92;max-width:52ch}
+/* Une CARTE arrondie dans la page, plus une bande de bord à bord. */
+.l-cta{padding:0 32px 104px}
+.l-cta .in{max-width:1096px;margin:0 auto;padding:72px 32px;text-align:center;
+  border-radius:32px;color:#fff;
+  background:linear-gradient(120deg,var(--cuivre),var(--cuivre-deep))}
+.l-cta h2{font-size:clamp(26px,3.2vw,40px);line-height:1.15;margin:0 0 12px;
+  text-wrap:balance}
+.l-cta p{margin:0 auto 30px;opacity:.92;max-width:52ch;font-size:17px}
 .l-cta .cta-row{justify-content:center}
 /* Fond BLANC en dur, donc texte sombre EN DUR : `var(--cuivre-deep)` s'éclaircit en
    mode sombre (#A85837 → #E08B60) et donnait du cuivre pâle sur blanc. Un jeton qui
    s'inverse n'a rien à faire en face d'une couleur qui ne s'inverse pas. */
 .l-cta .btn-clair{background:#fff;color:#A85837;border:0}
 .l-cta .btn-creux{background:none;color:#fff;border:1px solid rgba(255,255,255,.55)}
-.l-foot{border-top:1px solid var(--line);color:var(--faint);font-size:12.5px;
-  padding:22px 6vw;display:flex;gap:18px;flex-wrap:wrap;max-width:1240px;margin:0 auto}
+.l-foot{border-top:1px solid var(--line);color:var(--faint);font-size:13.5px;
+  padding:32px;display:flex;gap:10px 24px;flex-wrap:wrap;max-width:1160px;margin:0 auto}
 .l-foot .fin{margin-left:auto}
 /* ---------- responsive ---------- */
 /* LE MÊME ANGLE MORT QUE R100 : tout ce qui est en colonnes ici doit retomber sur une
    colonne, et la page se REGARDE au viewport mobile avant livraison. L'artisan visé
    est sur un chantier ; le téléphone n'est pas le cas dégradé, c'est le cas normal. */
 @media (max-width:940px){
-  .hero{grid-template-columns:1fr;padding:40px 16px;gap:32px}
-  /* `margin-left:auto` collait le téléphone à droite, et le `.ring-badge` qui dépasse
-     de 14px vers la gauche venait lécher le bord de l'écran. Centré, puis rentré de la
-     largeur du badge : il doit déborder de la CARTE, pas de la PAGE. */
-  .phone{margin:0 auto;max-width:min(360px,100%)}
-  .ring-badge{left:0}
-  .steps,.demo3,.vs,.franchise{grid-template-columns:1fr}
+  .hero{grid-template-columns:1fr;padding:48px 20px 64px;gap:44px}
+  .hero .sub{font-size:17px}
+  /* Le `.ring-badge` dépasse de 14 px à gauche de la carte : le fond lui laisse la
+     place. Il doit déborder de la CARTE, pas de la PAGE. */
+  .hero-vis{padding:36px 20px 28px;border-radius:24px}
+  .phone{max-width:min(360px,100%)}
+  .ring-badge{left:-6px}
+  .steps,.demo3,.vs,.franchise{grid-template-columns:1fr;gap:16px}
   .trust,.proof .wrap{grid-template-columns:repeat(2,1fr)}
-  .l-sec{padding:40px 16px}
-  .l-nav{padding:14px 16px;gap:9px;flex-wrap:wrap}
-  .l-nav .links{gap:10px}
-  .l-nav .links .nav-ancre{display:none}
-  .proof .wrap{gap:24px;padding:26px 16px}
+  .trust{gap:16px}
+  .l-sec{padding:64px 20px}
+  .l-sec .lead{margin-bottom:36px;font-size:16px}
+  .dcard,.step,.fcard,.vs-card,.titem{padding:24px}
+  .l-nav .in{padding:12px 16px;gap:10px}
+  .l-nav .links{display:none}
+  .l-nav .actes{margin-left:auto;gap:12px}
+  .nav-lien{font-size:13.5px}
+  .l-nav .btn{padding:9px 14px;font-size:13px}
+  .proof .wrap{gap:28px 16px;padding:36px 20px}
+  .proof .it b{font-size:28px}
   /* Le pied des cartes de comparaison est un libellé long face à un montant : côte à
      côte, « À un panier de 780 € » se coupait entre le nombre et son unité. */
   .vs-card .total{flex-direction:column;gap:4px}
-  .l-cta .in{padding:40px 16px}
-  .l-foot{padding:22px 16px}
+  .l-price{padding:32px 24px}
+  .l-cta{padding:0 16px 64px}
+  .l-cta .in{padding:48px 22px;border-radius:24px}
+  .l-cta .btn{white-space:normal;text-align:center}
+  .l-foot{padding:24px 20px}
 }
 @media (max-width:520px){
   .trust,.proof .wrap{grid-template-columns:1fr}
   .l-foot .fin{margin-left:0}
+  .cta-row .btn-xl{width:100%}
+}
+/* Sous 360 px le nom du produit ne tient plus à côté des deux liens : le logo suffit. */
+@media (max-width:360px){
+  .marque b{display:none}
 }
 """
 
@@ -2301,19 +2352,25 @@ def vitrine(produit: str, accueil_demo: str, contact: str = CONTACT_VITRINE,
     nom = escape(produit)
 
     nav = (
-        '<div class="l-nav">'
-        '<span class="logo-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" '
+        '<div class="l-nav"><div class="in">'
+        '<a class="marque" href="/"><span class="logo-mark">'
+        '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" '
         'stroke-width="2.2" stroke-linecap="round"><path d="M5 4v6a7 7 0 0 0 14 0V4"/>'
         '<path d="M12 17v3"/></svg></span>'
-        f"<b>{nom}</b>"
+        f"<b>{nom}</b></a>"
         '<div class="links">'
         '<a class="nav-ancre" href="#fonctionnement">Fonctionnement</a>'
         '<a class="nav-ancre" href="#demo">Démo</a>'
         '<a class="nav-ancre" href="#tarif">Tarif</a>'
         '<a class="nav-ancre" href="#faq">FAQ</a>'
-        '<a class="btn" href="/connexion">Se connecter</a>'
+        "</div>"
+        # UN SEUL BOUTON PLEIN dans la barre (refonte du 19/12). « Espace client » est un lien :
+        # deux boutons côte à côte se disputaient l'œil, et celui des deux qui compte
+        # pour un visiteur est la demande d'accès.
+        '<div class="actes">'
+        '<a class="nav-lien" href="/connexion">Espace client</a>'
         f'<a class="btn btn-cu" href="{mailto}">Demander un accès</a>'
-        "</div></div>")
+        "</div></div></div>")
 
     hero = (
         '<div class="hero"><div>'
@@ -2336,7 +2393,7 @@ def vitrine(produit: str, accueil_demo: str, contact: str = CONTACT_VITRINE,
         # qu'elle montre est en revanche le comportement réel de la machine à états :
         # consigne de sécurité, commune demandée, créneau proposé, et la confirmation
         # qui n'arrive QU'APRÈS la validation de l'artisan (règle n°5).
-        '<div class="phone">'
+        '<div class="hero-vis"><div class="phone">'
         '<span class="ring-badge">Vous n&#x27;avez pas décroché</span>'
         '<div class="ph-top"><span class="avatar">N</span>'
         f"<b>Assistant {nom}</b><span class=\"st\">● en ligne, 24 h/24</span></div>"
@@ -2355,7 +2412,7 @@ def vitrine(produit: str, accueil_demo: str, contact: str = CONTACT_VITRINE,
         "</div></div>"
         '<p class="avis">Exemple de conversation, reconstitué à partir du '
         "déroulé réel de l&#x27;assistant.</p>"
-        "</div></div>")
+        "</div></div></div>")
 
     # LE BANDEAU DE PREUVE. La maquette y plaçait « ×32 : retour moyen sur
     # l'abonnement, mesuré en € signés » — un chiffre qu'aucune mesure ne soutient,
@@ -2378,7 +2435,7 @@ def vitrine(produit: str, accueil_demo: str, contact: str = CONTACT_VITRINE,
     # et qui vaut mieux : la phrase exacte, les règles que l'assistant ne peut pas
     # enfreindre, et un humain à qui écrire.
     demo = (
-        '<div class="l-sec" id="demo">'
+        '<div class="l-band"><div class="l-sec" id="demo">'
         "<h2>Ce que vos clients entendent</h2>"
         '<p class="lead">Pas une promesse de marketing : la première phrase '
         "ci-dessous est celle que la machine prononce, lue dans le produit au moment "
@@ -2404,7 +2461,7 @@ def vitrine(produit: str, accueil_demo: str, contact: str = CONTACT_VITRINE,
         f'<p class="dit">{escape(contact)}</p>'
         '<p class="pied">Réponse par un humain — en l&#x27;occurrence celui qui '
         "écrit le produit.</p></div>"
-        "</div></div>")
+        "</div></div></div>")
 
     fonctionnement = (
         '<div class="l-sec" id="fonctionnement">'
@@ -2442,7 +2499,7 @@ def vitrine(produit: str, accueil_demo: str, contact: str = CONTACT_VITRINE,
     # pour ce qu'ils sont — une hypothèse à ajuster — et le seul chiffre présenté comme
     # mesurable est celui que l'artisan DÉCLARE lui-même (T18, migration 015).
     roi = (
-        '<div class="l-dark" id="roi"><div class="l-sec">'
+        '<div class="l-band" id="roi"><div class="l-sec">'
         "<h2>Combien vous coûtent vos appels manqués ?</h2>"
         '<p class="lead">Pendant une intervention, impossible de décrocher. Et un '
         "prospect qui tombe sur la messagerie ne laisse pas de message : il appelle "
@@ -2504,7 +2561,7 @@ def vitrine(produit: str, accueil_demo: str, contact: str = CONTACT_VITRINE,
         "</div></div>")
 
     confiance = (
-        '<div class="l-sec" id="confiance">'
+        '<div class="l-band"><div class="l-sec" id="confiance">'
         "<h2>Conçu pour inspirer confiance</h2>"
         '<p class="lead">À vos clients comme à vous : des règles strictes, écrites '
         "dans le produit plutôt que dans une charte.</p>"
@@ -2513,19 +2570,19 @@ def vitrine(produit: str, accueil_demo: str, contact: str = CONTACT_VITRINE,
         # Windows ne sait pas composer les indicatifs régionaux et affiche les deux
         # lettres brutes. Vu au rendu — « Hébergé en Europe · EU », « Fait en France FR ».
         # Un PC est l'écran normal d'un artisan qui s'informe le soir.
-        '<div class="titem"><span class="ico">🔒</span><b>Hébergé en Europe</b>'
+        '<div class="titem"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><b>Hébergé en Europe</b>'
         "<p>Données stockées dans l&#x27;Union européenne, conformes au RGPD. "
         "Export et suppression sur simple demande.</p></div>"
-        '<div class="titem"><span class="ico">🤖</span><b>IA annoncée</b>'
+        '<div class="titem"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M9 10.5h6"/></svg></span><b>IA annoncée</b>'
         "<p>L&#x27;assistant se présente comme tel dès les premières secondes de "
         "l&#x27;appel, comme la loi l&#x27;exige.</p></div>"
-        '<div class="titem"><span class="ico">✅</span><b>Vous gardez la main</b>'
+        '<div class="titem"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 9.5"/></svg></span><b>Vous gardez la main</b>'
         "<p>Aucun rendez-vous confirmé, aucun SMS envoyé à votre client sans votre "
         "validation.</p></div>"
-        '<div class="titem"><span class="ico">🚫</span><b>Jamais de prix inventé</b>'
+        '<div class="titem"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/></svg></span><b>Jamais de prix inventé</b>'
         "<p>L&#x27;assistant n&#x27;annonce que les tarifs que vous avez autorisés. "
         "Aucun devis improvisé en votre nom.</p></div>"
-        "</div></div>")
+        "</div></div></div>")
 
     tarif = (
         '<div class="l-sec" id="tarif">'
