@@ -5,7 +5,7 @@
 
 ---
 
-# ÉTAT AU 19/12/2026 — à lire en premier
+# ÉTAT AU 22/12/2026 — à lire en premier
 
 > **Ce bloc se REMPLACE, il ne s'empile pas.** Les entrées datées plus bas sont le journal
 > chronologique (le pourquoi des décisions) ; ce bloc-ci est le où-on-en-est.
@@ -98,7 +98,7 @@ pause** (DNS qui ne résout plus, pooler qui répond `tenant/user not found`). B
 | Ce qu'on promet, on peut le tenir (R79 + R87) | ✅ | mock + invariant du verdict de l'éval, 19 personas |
 | Adaptateur de la plateforme vocale (Vapi) | ✅ | mock + appels vocaux réels, RDV créés en base |
 | **Hébergement : API publique + cron supervisé** | ✅ **20/09** | **`/sante` à travers l'URL publique** |
-| **Entrée téléphonique depuis la France** | ❌ | **numéro Vapi gratuit = appels nationaux US** (R81) |
+| **Entrée téléphonique depuis la France** | ⏳ **22/12** | compte Twilio payant, profil de conformité DÉPOSÉ, en relecture — le numéro s'achète après (entrée du 22/12) |
 | **Onboarding : page d'admin, config éditable** | ✅ **21/09** | T13 + 2 mutations, et parcours réel en production |
 | **Config en base + instantané sur l'appel** | ✅ **21/09** | migrations 011/012, vérifiées contre la prod |
 | **Mode support : l'admin voit l'espace d'un artisan** | ✅ **21/09** | T14 + 2 mutations ; lecture seule STRUCTURELLE |
@@ -353,6 +353,62 @@ Le mode d'emploi des sondes et le détail de la récolte du 25/08 sont dans les 
 datées ; l'en-tête de `vapi.py` porte le format de fil SSE. **Les lire avant de toucher au
 chantier voix.**
 
+
+---
+
+## 22/12 — Twilio : compte payant et profil de conformité déposé
+
+**Fait** (par Geoffrey, dans la console Twilio). Le compte d'essai ne donnait pas accès
+aux enregistrements réglementaires : il a été passé en payant (premier rechargement de
+20 $, un solde prépayé et non un abonnement), puis le **profil de conformité** exigé
+avant tout achat de numéro a été créé et soumis. **En relecture** : 2 à 5 jours ouvrés
+d'après Twilio, plutôt début janvier avec les fêtes. Le suivi est dans Trust Hub.
+
+**Ce qui a été déclaré — à redonner À L'IDENTIQUE si Twilio redemande un dossier pour
+le numéro lui-même :**
+
+| Champ | Valeur | Pourquoi |
+|---|---|---|
+| Type de profil | **Business** | « verified business documentation » : on a l'extrait RNE et le SIREN. « Individual » vise l'usage sans justificatif d'entreprise |
+| Friendly name | Nelyo | étiquette interne au compte, pas vérifiée |
+| Business title / Job position | Owner | entreprise individuelle |
+| Business identity | **Direct customer** | le numéro reste le NÔTRE, reçoit des appels RENVOYÉS, et les SMS partent sous l'expéditeur unique « nelyo » (25/08). « ISV » imposerait un dossier par artisan |
+| Legal business name | LETON Geoffrey Kevin Devy | mot pour mot la ligne « Nom, Prénom(s) » de l'extrait RNE du 20/11 — les TROIS prénoms |
+| Registration ID type | registrationNumber | ni SIREN ni SIRET dans la liste ; `CompanyNumber` est britannique, `CorporateIdentityNumber` indien |
+| Registration number | 132936402 | le SIREN, sans espaces |
+| Industry / Company type | Technology / Sole Proprietorship | APE 6201Z ; entreprise individuelle |
+| Website | `https://nelyo-api.onrender.com/mentions-legales` | voir ci-dessous |
+
+**Décidé : l'adresse donnée est celle des MENTIONS LÉGALES, pas la racine.** La racine
+est derrière le portail d'aperçu — un relecteur y verrait « Aperçu privé » et un mot de
+passe. Ouvrir la vitrine pour l'occasion la rendrait indexable (T20 lie les deux) alors
+qu'elle vend une offre que personne ne peut encore joindre, et que `contact@nelyo.fr`
+n'était pas relevé au 08/12. Les mentions légales, elles, sont publiques (T19) et sont
+la seule page qui relie « Nelyo » au nom et au SIREN du dossier. D'où le commit
+`f410d31` : l'éditeur s'y lit désormais « LETON Geoffrey Kevin Devy », comme sur
+l'extrait. **Si Twilio refuse en demandant un vrai site, c'est là qu'on ouvrira la
+vitrine.**
+
+**TVA — pas tranché, à voir avec le SIE.** Micro-entreprise en franchise en base : pas
+de numéro intracommunautaire, le champ est resté vide et l'upgrade passe sans. Mais une
+entreprise française qui achète un service à un prestataire d'un autre État de l'UE
+(Twilio facture depuis l'Irlande) est en principe tenue d'en demander un et de déclarer
+elle-même la TVA sur ces achats, franchise ou non. Coût identique dans les deux cas
+(20 %, non récupérable) ; c'est une question de conformité, pas d'argent. À demander
+par la messagerie de l'espace professionnel, puis à saisir dans Billing Preferences.
+
+**Prochaine étape, quand le profil est approuvé :**
+
+1. acheter un numéro français **local ou national (09), PAS un mobile** — Twilio réserve
+   les 06/07 aux échanges entre personnes et y interdit les appels automatisés ;
+2. l'importer dans Vapi, pointer l'assistant dessus (`configurer_assistant_vapi.py`) ;
+3. l'inscrire dans la table `artisan` — sans ça `artisan_de_l_appel` ne trouve pas le
+   numéro composé et l'appel meurt en silence ;
+4. un appel réel depuis un mobile français : le premier de bout en bout depuis la
+   France, et la fin du « seul mur ».
+
+Regarder au passage la recharge automatique du solde : sans elle, un solde à zéro coupe
+le numéro.
 
 ---
 
